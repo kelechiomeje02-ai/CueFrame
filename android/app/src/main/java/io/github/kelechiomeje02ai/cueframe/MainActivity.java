@@ -336,6 +336,22 @@ public class MainActivity extends Activity {
         return manager != null && manager.canScheduleExactAlarms();
     }
 
+    private void launchExactAlarmSettings() {
+        try {
+            startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                    Uri.parse("package:" + getPackageName())));
+        } catch (Exception error) {
+            try {
+                startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:" + getPackageName())));
+            } catch (Exception ignored) {}
+        }
+    }
+
+    private void openExactAlarmAccess() {
+        runOnUiThread(this::launchExactAlarmSettings);
+    }
+
     private String upsert(String payload, boolean schedule) {
         try {
             JSONObject in = new JSONObject(payload);
@@ -381,6 +397,10 @@ public class MainActivity extends Activity {
                 if (!NotificationHelper.notificationsAllowed(this)) {
                     requestNotificationPermission();
                     return errorJson("Allow notifications so CueFrame can cue you at the due time, then tap Schedule again.", "needsNotification");
+                }
+                if (!exactAlarmsAllowed()) {
+                    openExactAlarmAccess();
+                    return errorJson("Allow 'Alarms & reminders' so CueFrame can post at your exact time, then tap Schedule again.", "needsExactAlarm");
                 }
             }
 
@@ -446,7 +466,7 @@ public class MainActivity extends Activity {
                 out.put("notificationsAllowed", NotificationHelper.notificationsAllowed(MainActivity.this));
                 out.put("exactAlarmsAllowed", exactAlarmsAllowed());
                 out.put("tiktokInstalled", TikTokShare.isInstalled(MainActivity.this));
-                out.put("version", "1.4.1");
+                out.put("version", "1.4.2");
                 JSONArray tags = new JSONArray();
                 for (String tag : store.tags()) tags.put(tag);
                 out.put("tags", tags);
@@ -647,18 +667,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String openExactAlarmSettings() {
             if (Build.VERSION.SDK_INT >= 31) {
-                runOnUiThread(() -> {
-                    try {
-                        Intent intent = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                                Uri.parse("package:" + getPackageName()));
-                        startActivity(intent);
-                    } catch (Exception error) {
-                        try {
-                            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                    Uri.parse("package:" + getPackageName())));
-                        } catch (Exception ignored) {}
-                    }
-                });
+                openExactAlarmAccess();
             }
             return "true";
         }

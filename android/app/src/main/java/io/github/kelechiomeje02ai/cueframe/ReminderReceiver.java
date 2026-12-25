@@ -4,9 +4,10 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 
-/** Fires at the scheduled time and puts CueFrame's cue in the notification shade. */
+/** Fires at the scheduled time (and its watchdog) and starts the automatic poster. */
 public class ReminderReceiver extends BroadcastReceiver {
-    static final long GRACE_MS = 5 * 60 * 1000L;
+    /** An alarm delayed by up to an hour still posts rather than being thrown away. */
+    static final long GRACE_MS = 60 * 60 * 1000L;
 
     @Override
     public void onReceive(Context context, Intent intent) {
@@ -19,8 +20,9 @@ public class ReminderReceiver extends BroadcastReceiver {
     }
 
     /**
-     * At the scheduled moment, start the automatic TikTok Studio poster in its foreground
-     * service. If Android refuses that background service start, fall back to the manual cue.
+     * At the scheduled moment (or when a delayed alarm/watchdog arrives), start the automatic
+     * TikTok Studio poster in its foreground service. Only a delay of more than an hour is
+     * treated as missed. If Android refuses the service start, fall back to the manual cue.
      */
     static void cueOrMiss(Context context, PostStore store, Post post) {
         long now = System.currentTimeMillis();

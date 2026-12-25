@@ -1019,7 +1019,7 @@
     if (post.state === 'review') return "CueFrame can't confirm this one finished. Check your TikTok profile before trying again.";
     if (post.state === 'due') return 'Tap Open TikTok, then tap Post in TikTok to publish.';
     if (post.state === 'sent') return "CueFrame can't confirm whether you tapped Post. Check TikTok before opening it again.";
-    if (post.state === 'missed') return 'Nothing was sent to TikTok. Open it now or edit to pick a new time.';
+    if (post.state === 'missed') return 'The scheduled time passed while CueFrame wasn\'t running. Use Post now after checking the time.';
     return '';
   }
 
@@ -1287,7 +1287,7 @@
     finally { els.scheduleBtn.disabled = false; }
     if (!result.ok) {
       showError(result.error || "Couldn't schedule that post.");
-      if (result.needsNotification) readStateAfterAction();
+      if (result.needsNotification || result.needsExactAlarm) readStateAfterAction();
       return;
     }
     clearComposer();

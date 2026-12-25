@@ -160,8 +160,30 @@ public class AutoPostService extends Service {
                 }
             }
         }
+        enqueueOverduePosts();
         processNext();
         return START_STICKY;
+    }
+
+    /**
+     * Recover a scheduled post whose due time passed while CueFrame's service wasn't running
+     * (for example after the alarm was dropped or the phone was off). Anything due within the
+     * last hour is posted now; older entries are marked Missed instead of posting stale content.
+     */
+    private void enqueueOverduePosts() {
+        long now = System.currentTimeMillis();
+        for (Post post : store.all()) {
+            if (!Post.SCHEDULED.equals(post.state) || post.dueAt <= 0) continue;
+            if (post.dueAt > now) continue;
+            if (now - post.dueAt > ReminderReceiver.GRACE_MS) {
+                post.state = Post.MISSED;
+                post.message = "The scheduled time passed while CueFrame wasn't running. Use Post now after checking the time.";
+                store.save(post);
+                NotificationHelper.notifyMissed(this, post);
+                continue;
+            }
+            if (!queue.contains(post.id)) queue.add(post.id);
+        }
     }
 
     private void processNext() {
