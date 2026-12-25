@@ -12,12 +12,16 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /** Small local queue persisted in SharedPreferences. No network, no account. */
 public final class PostStore {
     private static final String TAG = "CueFrame";
     private static final String PREFS = "cueframe_queue";
     private static final String KEY = "posts_v1";
+    private static final String TAGS_KEY = "tag_people_v1";
+    private static final int MAX_TAGS = 100;
+    private static final Pattern TAG_PATTERN = Pattern.compile("^[A-Za-z0-9._]{2,24}$");
     private static final Object LOCK = new Object();
 
     private final Context context;
@@ -107,6 +111,56 @@ public final class PostStore {
             if (removed != null) write(posts);
             return removed;
         }
+    }
+
+    /** Normalize a typed username: strip a leading @ and accept TikTok-safe handle characters. */
+    public static String cleanTag(String raw) {
+        if (raw == null) return null;
+        String handle = raw.trim();
+        while (handle.startsWith("@")) handle = handle.substring(1);
+        if (!TAG_PATTERN.matcher(handle).matches()) return null;
+        return handle;
+    }
+
+    private static List<String> normalizeTags(Iterable<String> raw) {
+        List<String> out = new ArrayList<>();
+        for (String item : raw) {
+            String handle = cleanTag(item);
+            if (handle == null) continue;
+            boolean duplicate = false;
+            for (String existing : out) {
+                if (existing.equalsIgnoreCase(handle)) {
+                    duplicate = true;
+                    break;
+                }
+            }
+            if (!duplicate && out.size() < MAX_TAGS) out.add(handle);
+        }
+        return out;
+    }
+
+    /** The people the user chose for AI Tag. Stored only on this phone. */
+    public List<String> tags() {
+        List<String> raw = new ArrayList<>();
+        synchronized (LOCK) {
+            try {
+                JSONArray array = new JSONArray(prefs.getString(TAGS_KEY, "[]"));
+                for (int i = 0; i < array.length(); i++) raw.add(array.optString(i, ""));
+            } catch (JSONException e) {
+                Log.w(TAG, "Could not read the local tag list", e);
+            }
+        }
+        return normalizeTags(raw);
+    }
+
+    public List<String> saveTags(List<String> proposed) {
+        List<String> clean = normalizeTags(proposed);
+        JSONArray array = new JSONArray();
+        for (String handle : clean) array.put(handle);
+        synchronized (LOCK) {
+            prefs.edit().putString(TAGS_KEY, array.toString()).commit();
+        }
+        return clean;
     }
 
     /** Delete copied videos no longer referenced by a queue entry or an in-progress pick. */

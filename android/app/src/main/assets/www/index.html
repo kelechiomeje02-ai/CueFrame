@@ -174,6 +174,56 @@
     .dialog .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
     .dialog .btn { padding: 9px 13px; font-size: 0.8rem; }
     .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 30; width: max-content; max-width: calc(100vw - 32px); padding: 10px 14px; background: #eeeae3; color: #18120e; border-radius: 12px; box-shadow: 0 12px 34px rgba(0, 0, 0, 0.4); font-size: 0.8rem; font-weight: 600; text-align: center; }
+
+    /* TikTok account card */
+    .account-card { margin-top: 2px; padding: 16px; background: linear-gradient(180deg, #17191c, #111316); border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22); }
+    .account-main { display: flex; align-items: center; gap: 12px; }
+    .account-avatar { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 15px; background: var(--accent-soft); border: 1px solid rgba(255, 106, 61, 0.25); color: #ff9a76; font-size: 1.18rem; font-weight: 800; }
+    .account-avatar.is-signed-in { background: linear-gradient(145deg, #ff7b4a, #c93b66); border-color: rgba(255, 255, 255, 0.12); color: #fff7f1; }
+    .account-copy { flex: 1; min-width: 0; }
+    .account-copy .kicker { margin-bottom: 3px; }
+    .account-copy h2 { margin: 0; font-size: 1.08rem; line-height: 1.25; letter-spacing: -0.015em; overflow-wrap: anywhere; }
+    .account-copy p { margin-top: 3px; color: var(--muted); font-size: 0.75rem; line-height: 1.4; }
+    .account-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 13px; }
+    .account-actions .btn { flex: 1; min-width: 128px; padding: 9px 12px; border-radius: 11px; font-size: 0.8rem; }
+    .account-note { margin-top: 10px; color: var(--faint); font-size: 0.69rem; line-height: 1.5; }
+
+    /* AI Studio */
+    .ai-card { margin-top: 16px; padding: 20px 17px; background: linear-gradient(180deg, #17191c, #111316); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22); }
+    .ai-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .ai-head h2 { font-size: 1.42rem; }
+    .ai-badge { flex: none; margin-top: 2px; padding: 4px 8px; border: 1px solid rgba(142, 224, 169, 0.25); border-radius: 999px; background: rgba(142, 224, 169, 0.08); color: var(--ok); font-size: 0.55rem; font-weight: 750; letter-spacing: 0.13em; }
+    .ai-sub { margin-top: 7px; color: var(--muted); font-size: 0.8rem; line-height: 1.5; }
+    .ai-label { display: block; margin-top: 16px; color: var(--faint); font-size: 0.64rem; font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase; }
+    .ai-label span { margin-left: 4px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+    .ai-input { display: block; width: 100%; margin-top: 7px; padding: 11px 12px; color: var(--text); background: var(--field); border: 1px solid var(--line-strong); border-radius: 11px; font-size: 0.88rem; }
+    .ai-input::placeholder { color: #6f6c67; }
+    .vibes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .vibe { padding: 6px 11px; background: rgba(255, 255, 255, 0.035); border: 1px solid var(--line); border-radius: 999px; color: #c7c3bc; font-size: 0.7rem; font-weight: 600; }
+    .vibe.selected { background: var(--accent-soft); border-color: rgba(255, 106, 61, 0.35); color: #ffc2ae; }
+    .ai-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 15px; }
+    .ai-actions .btn { width: 100%; padding: 12px 9px; border-radius: 12px; font-size: 0.84rem; }
+    .tag-summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 13px; padding: 11px 12px; background: rgba(255, 255, 255, 0.025); border: 1px solid var(--line); border-radius: 12px; }
+    .tag-summary-copy { min-width: 0; }
+    .tag-summary-label { display: block; color: var(--faint); font-size: 0.62rem; font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase; }
+    .tag-preview { display: block; max-width: 215px; margin-top: 2px; color: #d6d2cc; font-size: 0.79rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tag-summary .linkbtn { flex: none; padding-right: 0; }
+    .ai-note { margin-top: 11px; color: var(--faint); font-size: 0.69rem; line-height: 1.5; }
+    .ai-note strong { color: #bcb8b1; font-weight: 600; }
+
+    /* Tag-list dialog */
+    #tags-overlay { z-index: 25; }
+    .tag-dialog { max-width: 380px; max-height: 82vh; overflow-y: auto; }
+    .tag-add-row { display: flex; gap: 8px; margin-top: 14px; }
+    .tag-add-row input { flex: 1; min-width: 0; padding: 10px 12px; color: var(--text); background: var(--field); border: 1px solid var(--line-strong); border-radius: 10px; font-size: 0.88rem; }
+    .tag-add-row .btn { flex: none; padding: 9px 14px; }
+    .tag-error { margin-top: 8px; color: #ffc7bd; font-size: 0.78rem; }
+    .tag-list { display: grid; gap: 7px; margin-top: 13px; }
+    .tag-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; background: rgba(255, 255, 255, 0.035); border: 1px solid var(--line); border-radius: 10px; }
+    .tag-handle { color: #eee9e2; font-size: 0.86rem; overflow-wrap: anywhere; }
+    .tag-remove { flex: none; padding: 4px 6px; border: 0; background: none; color: #ffaa98; font-size: 1.1rem; line-height: 1; }
+    .tag-empty { padding: 6px 0; color: var(--faint); font-size: 0.82rem; }
+    .tag-dialog .dialog-actions { justify-content: flex-end; margin-top: 16px; }
   </style>
 </head>
 <body>
@@ -195,6 +245,22 @@
       <div class="banner-copy"><strong id="banner-title"></strong><span id="banner-text"></span></div>
       <button type="button" class="btn btn-mini" id="banner-btn">Allow</button>
     </div>
+  </section>
+
+  <section class="account-card" id="account-card" aria-label="TikTok account">
+    <div class="account-main">
+      <span class="account-avatar" id="account-avatar" aria-hidden="true">♪</span>
+      <div class="account-copy">
+        <p class="kicker">TikTok account</p>
+        <h2 id="account-title">Not signed in</h2>
+        <p id="account-sub">Sign in on TikTok's own page to show your profile here.</p>
+      </div>
+    </div>
+    <div class="account-actions">
+      <button type="button" class="btn btn-primary" id="account-signin-btn">Sign in to TikTok</button>
+      <button type="button" class="btn btn-ghost" id="account-signout-btn" hidden>Sign out</button>
+    </div>
+    <p class="account-note">Opens TikTok's own login page inside CueFrame. CueFrame never sees or stores your password. Posting still uses whichever account is signed in to the TikTok app.</p>
   </section>
 
   <section class="card" id="composer" aria-label="Composer">
@@ -238,6 +304,32 @@
     <p class="footnote">At the due time CueFrame raises a notification and opens TikTok with your video and caption ready. <strong>You tap Post in TikTok to publish.</strong> Keep TikTok installed and notifications allowed.</p>
   </section>
 
+  <section class="ai-card" id="ai-studio" aria-label="AI Studio">
+    <div class="ai-head">
+      <div><p class="kicker">AI Studio</p><h2>Captions &amp; tags.</h2></div>
+      <span class="ai-badge">ON-DEVICE</span>
+    </div>
+    <p class="ai-sub">Caption ideas written on your phone, plus one-tap @mentions from people you choose.</p>
+    <label class="ai-label" for="ai-topic">Caption topic <span>optional</span></label>
+    <input class="ai-input" id="ai-topic" maxlength="80" placeholder="e.g. morning coffee, beach day" autocomplete="off">
+    <div class="vibes" id="vibes" role="group" aria-label="Caption vibe">
+      <button type="button" class="vibe" data-vibe="any">Surprise me</button>
+      <button type="button" class="vibe" data-vibe="chill">Chill</button>
+      <button type="button" class="vibe" data-vibe="fun">Fun</button>
+      <button type="button" class="vibe" data-vibe="hype">Hype</button>
+      <button type="button" class="vibe" data-vibe="aesthetic">Aesthetic</button>
+    </div>
+    <div class="ai-actions">
+      <button type="button" class="btn btn-primary" id="ai-caption-btn">AI Captioner</button>
+      <button type="button" class="btn btn-ghost" id="ai-tag-btn"><span aria-hidden="true">@</span>&nbsp;AI Tag</button>
+    </div>
+    <div class="tag-summary">
+      <div class="tag-summary-copy"><span class="tag-summary-label">People to tag</span><span class="tag-preview" id="tag-preview">No one yet</span></div>
+      <button type="button" class="linkbtn" id="edit-tags-btn">Add people</button>
+    </div>
+    <p class="ai-note"><strong>AI Captioner</strong> is a template-based on-device idea generator — no language model, no key, no upload. <strong>AI Tag</strong> randomly picks 1–3 people from your list each press and appends @handles to the caption. Check the mentions in TikTok before posting.</p>
+  </section>
+
   <section class="queue" id="queue" aria-label="Queue">
     <div class="queue-head">
       <div><p class="kicker">Queue</p><h2>The pipeline</h2></div>
@@ -253,8 +345,8 @@
   </section>
 
   <footer class="footer">
-    CueFrame runs on this phone. No account, no cloud queue, no network permission.<br>
-    Your video and caption are handed to TikTok only when you tap Open TikTok.
+    CueFrame runs on this phone. No CueFrame account and no cloud queue — your posts and tag list stay local.<br>
+    TikTok sign-in uses TikTok's own login page; your video and caption are handed to TikTok only when you tap Open TikTok.
   </footer>
 </div>
 
@@ -266,6 +358,19 @@
       <button type="button" class="btn btn-ghost" id="dialog-cancel">Keep it</button>
       <button type="button" class="btn btn-primary" id="dialog-ok">OK</button>
     </div>
+  </div>
+</div>
+<div class="overlay" id="tags-overlay" hidden>
+  <div class="dialog tag-dialog" role="dialog" aria-modal="true" aria-labelledby="tags-title">
+    <h3 id="tags-title">People you can tag</h3>
+    <p>Add TikTok usernames of friends you want AI Tag to mention. They are stored only in CueFrame on this phone.</p>
+    <div class="tag-add-row">
+      <input id="tag-input" type="text" inputmode="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="30" placeholder="@username" aria-label="TikTok username">
+      <button type="button" class="btn btn-primary btn-sm" id="tag-add-btn">Add</button>
+    </div>
+    <p class="tag-error" id="tag-error" role="alert" hidden></p>
+    <div class="tag-list" id="tag-list"></div>
+    <div class="dialog-actions"><button type="button" class="btn btn-primary" id="tags-done-btn">Done</button></div>
   </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
@@ -285,6 +390,12 @@
     tabs: byId('tabs'), queueList: byId('queue-list'),
     dialog: byId('dialog-overlay'), dialogTitle: byId('dialog-title'), dialogMessage: byId('dialog-message'),
     dialogOk: byId('dialog-ok'), dialogCancel: byId('dialog-cancel'),
+    accountAvatar: byId('account-avatar'), accountTitle: byId('account-title'), accountSub: byId('account-sub'),
+    accountSigninBtn: byId('account-signin-btn'), accountSignoutBtn: byId('account-signout-btn'),
+    aiTopic: byId('ai-topic'), vibes: byId('vibes'), aiCaptionBtn: byId('ai-caption-btn'), aiTagBtn: byId('ai-tag-btn'),
+    tagPreview: byId('tag-preview'), editTagsBtn: byId('edit-tags-btn'),
+    tagsOverlay: byId('tags-overlay'), tagInput: byId('tag-input'), tagAddBtn: byId('tag-add-btn'),
+    tagError: byId('tag-error'), tagList: byId('tag-list'), tagsDoneBtn: byId('tags-done-btn'),
     toast: byId('toast')
   };
 
@@ -296,7 +407,14 @@
     picking: false,
     notificationsAllowed: true,
     exactAlarmsAllowed: true,
-    tiktokInstalled: true
+    tiktokInstalled: true,
+    account: { signedIn: false, handle: '', nickname: '' },
+    tags: [],
+    vibe: 'any',
+    captionSeed: '',
+    lastGeneratedCaption: '',
+    lastAutoTags: '',
+    lastCaptionTemplate: ''
   };
 
   const STATE_LABELS = {
@@ -393,7 +511,9 @@
     });
   }
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !els.dialog.hidden) els.dialogCancel.click();
+    if (event.key !== 'Escape') return;
+    if (!els.tagsOverlay.hidden) { closeTagManager(); return; }
+    if (!els.dialog.hidden) els.dialogCancel.click();
   });
 
   let lastNativeState = null;
@@ -408,6 +528,10 @@
       state.notificationsAllowed = !!raw.notificationsAllowed;
       state.exactAlarmsAllowed = !!raw.exactAlarmsAllowed;
       state.tiktokInstalled = !!raw.tiktokInstalled;
+      state.account = raw.tiktokAccount && typeof raw.tiktokAccount === 'object'
+        ? raw.tiktokAccount
+        : { signedIn: false, handle: '', nickname: '' };
+      state.tags = Array.isArray(raw.tags) ? raw.tags.filter(t => typeof t === 'string') : [];
     } catch (e) {
       document.getElementById('queue-list').innerHTML = '<div class="empty">CueFrame could not read its local queue.</div>';
       return;
@@ -484,6 +608,304 @@
     if (els.bannerBtn.dataset.mode === 'notifications') n.requestNotifications();
     else n.openExactAlarmSettings();
   });
+
+  // ───────────────────────────── TikTok account ─────────────────────────────
+
+  function renderAccount() {
+    const account = state.account || {};
+    const signedIn = !!(account.signedIn && account.handle);
+    if (signedIn) {
+      els.accountAvatar.textContent = String(account.handle).slice(0, 1).toUpperCase();
+      els.accountAvatar.classList.add('is-signed-in');
+      els.accountTitle.textContent = '@' + account.handle;
+      els.accountSub.textContent = (account.nickname ? account.nickname + ' · ' : '') + 'Signed in with TikTok on this phone';
+      els.accountSigninBtn.hidden = true;
+      els.accountSignoutBtn.hidden = false;
+      els.accountSignoutBtn.textContent = 'Sign out of TikTok';
+    } else {
+      els.accountAvatar.textContent = '♪';
+      els.accountAvatar.classList.remove('is-signed-in');
+      els.accountTitle.textContent = 'Not signed in';
+      els.accountSub.textContent = "Sign in on TikTok's own page to show your profile here.";
+      els.accountSigninBtn.hidden = false;
+      els.accountSigninBtn.textContent = 'Sign in to TikTok';
+      els.accountSignoutBtn.hidden = true;
+    }
+  }
+
+  els.accountSigninBtn.addEventListener('click', () => {
+    callNativeJson('signInTikTok');
+  });
+  els.accountSignoutBtn.addEventListener('click', async () => {
+    const yes = await askDialog({
+      title: 'Sign out of TikTok in CueFrame?',
+      message: "This deletes CueFrame's copy of your TikTok cookies. Your TikTok app sign-in, posts and tag list stay untouched.",
+      okLabel: 'Sign out', cancelLabel: 'Keep me signed in'
+    });
+    if (!yes) return;
+    const result = callNativeJson('signOutTikTok');
+    if (!result.ok) { toast(result.error || "Couldn't sign out. Try again."); return; }
+    lastNativeState = null;
+    refreshFromNative();
+    toast('Signed out of TikTok in CueFrame.');
+  });
+
+  // ───────────────────────────── AI Studio ─────────────────────────────
+
+  const CAPTION_TEMPLATES = {
+    chill: [
+      'Slow down and soak in {t}. 🌿',
+      '{T} — exactly the kind of moment worth keeping. 🤍',
+      'A little {t} and a lot of peace. ☕',
+      'No rush. Just {t}. 🌙'
+    ],
+    fun: [
+      "POV: {t} but make it a whole personality. 😂",
+      "Nobody asked, but here's {t} anyway. 😎",
+      '{T}? Say less. ✨',
+      'Current mood: {t}, with zero regrets. 😂'
+    ],
+    hype: [
+      'This is your sign to go all in on {t}. 🚀',
+      'Loud and proud: {t}! 🔥',
+      "{T} szn. Let's go. ⚡",
+      'Turn the volume up — {t} hits different. 🔊'
+    ],
+    aesthetic: [
+      'Soft light, quiet moments and {t}. 🎞️',
+      'Collecting little memories of {t}. 🕊️',
+      'A small film study of {t}. 🌙',
+      '{T}, but in golden hour. 🌅'
+    ]
+  };
+  const VIBE_HASHTAGS = {
+    chill: ['#chillvibes', '#slowliving', '#quietmoments', '#fyp', '#longervideos'],
+    fun: ['#funny', '#relatable', '#goodvibes', '#fyp', '#foryou'],
+    hype: ['#fyp', '#trending', '#letsgo', '#hype', '#foryou'],
+    aesthetic: ['#aesthetic', '#film', '#daily', '#vibes', '#fyp']
+  };
+  const TOPIC_HASHTAGS = [
+    ['morning', '#morningroutine'], ['coffee', '#coffee'], ['food', '#foodie'],
+    ['recipe', '#recipe'], ['travel', '#travel'], ['beach', '#beach'],
+    ['gym', '#fitness'], ['workout', '#fitness'], ['run', '#running'],
+    ['dance', '#dance'], ['music', '#music'], ['makeup', '#makeup'],
+    ['skincare', '#skincare'], ['outfit', '#ootd'], ['fashion', '#fashion'],
+    ['work', '#worklife'], ['game', '#gaming'], ['dog', '#dogsoftiktok'],
+    ['cat', '#catsoftiktok'], ['pet', '#petsoftiktok'], ['sunset', '#sunset'],
+    ['nature', '#nature'], ['funny', '#funny'], ['night', '#nightvibes']
+  ];
+
+  function randomInt(n) {
+    if (n <= 1) return 0;
+    try {
+      if (window.crypto && window.crypto.getRandomValues) {
+        const value = new Uint32Array(1);
+        window.crypto.getRandomValues(value);
+        return value[0] % n;
+      }
+    } catch (e) {}
+    return Math.floor(Math.random() * n);
+  }
+  function shuffled(list) {
+    const copy = list.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = randomInt(i + 1);
+      const swap = copy[i]; copy[i] = copy[j]; copy[j] = swap;
+    }
+    return copy;
+  }
+  function pickOne(list) { return list[randomInt(list.length)]; }
+
+  function shortTopic(text) {
+    let value = String(text || '')
+      .replace(/#[\w]+/g, ' ').replace(/@[A-Za-z0-9._]+/g, ' ')
+      .replace(/\s+/g, ' ').trim()
+      .replace(/^["'“”]+|["'“”]+$/g, '').replace(/[.!?…]+$/g, '').trim();
+    if (value.length > 72) {
+      value = value.slice(0, 72);
+      const cut = value.lastIndexOf(' ');
+      if (cut > 30) value = value.slice(0, cut);
+    }
+    return value;
+  }
+  function topicFromFilename() {
+    if (!state.video) return '';
+    return shortTopic(String(state.video.videoName || '').replace(/\.[^.]+$/, '').replace(/[_.-]+/g, ' '));
+  }
+  function captionWithoutAutoTags() {
+    let value = String(els.caption.value || '');
+    if (state.lastAutoTags && value.endsWith(state.lastAutoTags)) {
+      value = value.slice(0, value.length - state.lastAutoTags.length);
+    }
+    return value.replace(/\s+$/, '');
+  }
+  function topicForCaption() {
+    const typed = shortTopic(els.aiTopic.value);
+    if (typed) return typed;
+    const current = captionWithoutAutoTags().trim();
+    if (current && (!state.lastGeneratedCaption || current !== state.lastGeneratedCaption)) {
+      return shortTopic(current) || 'today';
+    }
+    if (state.captionSeed) return state.captionSeed;
+    return topicFromFilename() || 'today';
+  }
+  function buildHashtags(topic, vibe) {
+    const pool = [];
+    const lower = topic.toLowerCase();
+    for (const entry of TOPIC_HASHTAGS) {
+      if (lower.includes(entry[0]) && !pool.includes(entry[1])) pool.push(entry[1]);
+    }
+    const slug = lower.replace(/[^a-z0-9]/g, '');
+    if (slug.length >= 4 && slug.length <= 22) pool.push('#' + slug);
+    for (const tag of (VIBE_HASHTAGS[vibe] || [])) if (!pool.includes(tag)) pool.push(tag);
+    const picked = shuffled(pool).slice(0, 3);
+    const fallback = ['#fyp', '#foryou', '#daily'];
+    let i = 0;
+    while (picked.length < 3) {
+      const tag = fallback[i++ % fallback.length];
+      if (!picked.includes(tag)) picked.push(tag);
+    }
+    return picked;
+  }
+  function generateCaption(topic, vibe) {
+    const chosenVibe = vibe === 'any' ? pickOne(Object.keys(CAPTION_TEMPLATES)) : vibe;
+    const templates = CAPTION_TEMPLATES[chosenVibe] || CAPTION_TEMPLATES.chill;
+    let template = pickOne(templates);
+    for (let attempt = 0; attempt < 4 && template === state.lastCaptionTemplate; attempt++) {
+      template = pickOne(templates);
+    }
+    state.lastCaptionTemplate = template;
+    const mid = topic || 'today';
+    const cap = mid.charAt(0).toUpperCase() + mid.slice(1);
+    return template.replace('{T}', cap).replace('{t}', mid) + '\n\n' + buildHashtags(mid, chosenVibe).join(' ');
+  }
+  function handleAiCaption() {
+    hideError();
+    const topic = topicForCaption();
+    const generated = generateCaption(topic, state.vibe);
+    if (generated.length > 4000) {
+      showError('That caption is too long for TikTok. Try a shorter topic.');
+      return;
+    }
+    els.caption.value = generated;
+    state.captionSeed = topic;
+    state.lastGeneratedCaption = generated;
+    state.lastAutoTags = '';
+    renderCount();
+    toast('AI Captioner wrote a fresh idea on this phone. Edit it before posting.', 4200);
+    try {
+      els.caption.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      els.caption.focus();
+    } catch (e) {}
+  }
+  function handleAiTag() {
+    if (!state.tags.length) {
+      openTagManager();
+      toast('Add a few TikTok usernames first — AI Tag will pick from them.');
+      return;
+    }
+    hideError();
+    let base = captionWithoutAutoTags();
+    let chosen = [];
+    let block = '';
+    let attempts = 0;
+    do {
+      const pool = shuffled(state.tags);
+      chosen = pool.slice(0, 1 + randomInt(Math.min(3, pool.length)));
+      block = chosen.map(handle => '@' + handle).join(' ');
+      attempts++;
+    } while (block === state.lastAutoTags && state.tags.length > 1 && attempts < 6);
+    const next = base.trim().length ? base + '\n' + block : block;
+    if (next.length > 4000) {
+      showError('Your caption is full. Free some space before adding tags.');
+      return;
+    }
+    els.caption.value = next;
+    state.lastAutoTags = block;
+    renderCount();
+    toast('AI Tag added ' + block + '. Tap again for a different mix.', 4300);
+    try {
+      els.caption.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      els.caption.focus();
+    } catch (e) {}
+  }
+  function renderAi() {
+    els.vibes.querySelectorAll('.vibe').forEach((button) => {
+      const on = button.dataset.vibe === state.vibe;
+      button.classList.toggle('selected', on);
+      button.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    const all = state.tags.map(handle => '@' + handle).join(' ');
+    els.tagPreview.textContent = all || 'No one yet — add friends';
+    els.tagPreview.title = all;
+  }
+  function resetAiState() {
+    state.captionSeed = '';
+    state.lastGeneratedCaption = '';
+    state.lastAutoTags = '';
+    state.lastCaptionTemplate = '';
+    els.aiTopic.value = '';
+  }
+
+  function showTagError(message) {
+    els.tagError.textContent = message;
+    els.tagError.hidden = false;
+  }
+  function renderTagList() {
+    if (!state.tags.length) {
+      els.tagList.innerHTML = '<div class="tag-empty">No one here yet. Add a TikTok username above.</div>';
+      return;
+    }
+    els.tagList.innerHTML = state.tags.map(handle =>
+      `<div class="tag-row"><span class="tag-handle">@${esc(handle)}</span>` +
+      `<button type="button" class="tag-remove" data-tag="${esc(handle)}" aria-label="Remove @${esc(handle)}">&times;</button></div>`
+    ).join('');
+  }
+  function openTagManager() {
+    els.tagError.hidden = true;
+    els.tagInput.value = '';
+    renderTagList();
+    els.tagsOverlay.hidden = false;
+    window.setTimeout(() => { try { els.tagInput.focus(); } catch (e) {} }, 140);
+  }
+  function closeTagManager() {
+    els.tagsOverlay.hidden = true;
+    renderAi();
+  }
+  function addTag() {
+    els.tagError.hidden = true;
+    let raw = els.tagInput.value.trim();
+    while (raw.startsWith('@')) raw = raw.slice(1);
+    if (!/^[A-Za-z0-9._]{2,24}$/.test(raw)) {
+      showTagError('Enter a TikTok username (2–24 letters, numbers, . or _).');
+      return;
+    }
+    if (state.tags.some(tag => tag.toLowerCase() === raw.toLowerCase())) {
+      showTagError('@' + raw + ' is already in your list.');
+      return;
+    }
+    if (state.tags.length >= 100) {
+      showTagError('You can save up to 100 people.');
+      return;
+    }
+    const result = callNativeJson('saveTags', JSON.stringify(state.tags.concat([raw])));
+    if (!result.ok) { showTagError(result.error || "Couldn't save that name."); return; }
+    state.tags = Array.isArray(result.tags) ? result.tags : state.tags.concat([raw]);
+    lastNativeState = null;
+    els.tagInput.value = '';
+    renderTagList();
+    renderAi();
+    try { els.tagInput.focus(); } catch (e) {}
+  }
+  function removeTag(handle) {
+    const result = callNativeJson('saveTags', JSON.stringify(state.tags.filter(tag => tag !== handle)));
+    if (!result.ok) { showTagError(result.error || "Couldn't update your list."); return; }
+    state.tags = Array.isArray(result.tags) ? result.tags : state.tags.filter(tag => tag !== handle);
+    lastNativeState = null;
+    els.tagError.hidden = true;
+    renderTagList();
+    renderAi();
+  }
 
   function groupForFilter(post, filter) {
     if (filter === 'all') return true;
@@ -587,10 +1009,12 @@
   }
 
   function render() {
+    renderAccount();
     renderSteps();
     renderVideo();
     renderCount();
     renderBanner();
+    renderAi();
     renderTabs();
     renderQueue();
     renderDueHint();
@@ -601,6 +1025,7 @@
     state.video = null;
     state.picking = false;
     els.caption.value = '';
+    resetAiState();
     hideError();
     setDefaultDue();
     render();
@@ -615,6 +1040,7 @@
       durationMs: post.durationMs, mime: post.mime
     };
     els.caption.value = post.caption || '';
+    resetAiState();
     if (post.dueAt && post.dueAt > Date.now() + 120000) els.due.value = toLocalInput(post.dueAt);
     else els.due.value = toLocalInput(defaultDueMs());
     els.due.min = toLocalInput(Date.now() + 120000);
@@ -805,13 +1231,44 @@
 
   els.pickBtn.addEventListener('click', startPick);
   els.replaceBtn.addEventListener('click', startPick);
-  els.caption.addEventListener('input', () => { renderCount(); hideError(); });
+  els.caption.addEventListener('input', () => {
+    // A person editing the caption starts a fresh AI seed and drops the old auto-tag block.
+    state.captionSeed = '';
+    state.lastGeneratedCaption = '';
+    state.lastAutoTags = '';
+    renderCount();
+    hideError();
+  });
   els.due.addEventListener('input', () => { hideError(); renderDueHint(); });
   els.due.addEventListener('change', renderDueHint);
   els.saveBtn.addEventListener('click', handleSave);
   els.scheduleBtn.addEventListener('click', handleSchedule);
   els.newBtn.addEventListener('click', handleNewPost);
   els.queueList.addEventListener('click', handleQueueClick);
+  els.vibes.addEventListener('click', (event) => {
+    const button = event.target.closest('.vibe');
+    if (!button) return;
+    state.vibe = button.dataset.vibe || 'any';
+    renderAi();
+  });
+  els.aiCaptionBtn.addEventListener('click', handleAiCaption);
+  els.aiTagBtn.addEventListener('click', handleAiTag);
+  els.editTagsBtn.addEventListener('click', openTagManager);
+  els.tagAddBtn.addEventListener('click', addTag);
+  els.tagsDoneBtn.addEventListener('click', closeTagManager);
+  els.tagsOverlay.addEventListener('click', (event) => {
+    if (event.target === els.tagsOverlay) closeTagManager();
+  });
+  els.tagInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') { event.preventDefault(); addTag(); }
+  });
+  els.tagList.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-tag]');
+    if (button) removeTag(button.dataset.tag);
+  });
+  els.aiTopic.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); handleAiCaption(); }
+  });
   els.tabs.addEventListener('click', (event) => {
     const tab = event.target.closest('.tab');
     if (!tab) return;

@@ -15,6 +15,7 @@ import android.os.Bundle;
 import android.provider.OpenableColumns;
 import android.provider.Settings;
 import android.util.Log;
+import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.MimeTypeMap;
 import android.webkit.WebChromeClient;
@@ -32,7 +33,9 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -42,8 +45,8 @@ import java.util.regex.Pattern;
  * CueFrame for Android.
  *
  * The UI is a local HTML asset. Native code supplies the video picker, local queue, alarms,
- * notifications and the hand-off to TikTok's own editor. There is no web server and no network
- * permission: the phone does everything locally, just like CueFrame on a PC.
+ * notifications and the hand-off to TikTok's own editor. There is no CueFrame server; the only
+ * network use is the in-app TikTok login page, which TikTok itself serves.
  */
 public class MainActivity extends Activity {
     private static final String TAG = "CueFrame";
@@ -55,6 +58,7 @@ public class MainActivity extends Activity {
 
     private WebView webView;
     private PostStore store;
+    private TikTokAccountStore accountStore;
     private boolean pageReady = false;
     private final Map<String, JSONObject> pendingVideos = new ConcurrentHashMap<>();
 
@@ -62,6 +66,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         store = new PostStore(this);
+        accountStore = new TikTokAccountStore(this);
         store.cleanupVideos(null);
         NotificationHelper.ensureChannel(this);
 
@@ -354,9 +359,57 @@ public class MainActivity extends Activity {
                 out.put("notificationsAllowed", NotificationHelper.notificationsAllowed(MainActivity.this));
                 out.put("exactAlarmsAllowed", exactAlarmsAllowed());
                 out.put("tiktokInstalled", TikTokShare.isInstalled(MainActivity.this));
-                out.put("version", "1.1.0");
+                out.put("version", "1.2.0");
+                JSONArray tags = new JSONArray();
+                for (String tag : store.tags()) tags.put(tag);
+                out.put("tags", tags);
+                JSONObject account = new JSONObject();
+                String handle = accountStore.getHandle();
+                account.put("signedIn", !handle.isEmpty());
+                account.put("handle", handle);
+                account.put("nickname", accountStore.getNickname());
+                out.put("tiktokAccount", account);
             } catch (JSONException ignored) {}
             return out.toString();
+        }
+
+        @JavascriptInterface
+        public String saveTags(String json) {
+            try {
+                JSONArray array = new JSONArray(json);
+                List<String> proposed = new ArrayList<>();
+                for (int i = 0; i < array.length(); i++) proposed.add(array.optString(i, ""));
+                List<String> saved = store.saveTags(proposed);
+                JSONArray clean = new JSONArray();
+                for (String tag : saved) clean.put(tag);
+                JSONObject out = new JSONObject();
+                out.put("ok", true);
+                out.put("tags", clean);
+                return out.toString();
+            } catch (JSONException failure) {
+                return errorJson("Couldn't save that tag list. Try again.");
+            }
+        }
+
+        @JavascriptInterface
+        public String signInTikTok() {
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(MainActivity.this, LoginActivity.class));
+                } catch (Exception error) {
+                    Log.w(TAG, "Could not open TikTok sign in", error);
+                }
+            });
+            return okJson();
+        }
+
+        @JavascriptInterface
+        public String signOutTikTok() {
+            accountStore.clear();
+            CookieManager cookies = CookieManager.getInstance();
+            cookies.removeAllCookies(value -> cookies.flush());
+            cookies.flush();
+            return okJson();
         }
 
         @JavascriptInterface
