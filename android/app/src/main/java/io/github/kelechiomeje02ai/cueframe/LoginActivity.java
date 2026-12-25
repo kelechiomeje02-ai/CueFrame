@@ -36,31 +36,6 @@ public class LoginActivity extends Activity {
     private static final String LOGIN_URL = "https://www.tiktok.com/login";
     private static final String HOME_URL = "https://www.tiktok.com/";
 
-    /**
-     * TikTok's login page offers "Use TikTok app" on mobile. Clicking it hands off to the
-     * installed TikTok app through TikTok's own sign-in flow (the app then authorises the
-     * browser session), so the session that CueFrame needs for Studio still ends up in this
-     * WebView. Runs at most once per login screen.
-     */
-    private static final String APP_AUTH_SCRIPT = """
-            (function () {
-              if (window.__cueFrameAppAuthClicked) return true;
-              var candidates = document.querySelectorAll('button, a, [role="button"], [role="tab"]');
-              for (var i = 0; i < candidates.length; i++) {
-                var el = candidates[i];
-                var label = (el.innerText || el.textContent || '').replace(/\\s+/g, ' ').trim();
-                if (!/^use (the )?tiktok app$/i.test(label)) continue;
-                if (el.disabled || el.getAttribute('aria-disabled') === 'true') continue;
-                var rect = el.getBoundingClientRect();
-                if (rect.width <= 0 || rect.height <= 0) continue;
-                window.__cueFrameAppAuthClicked = true;
-                el.click();
-                return true;
-              }
-              return false;
-            })()
-            """;
-
     /** Reads the public profile data TikTok embeds in its signed-in web page. */
     private static final String ACCOUNT_SCRIPT = """
             (function () {
@@ -92,20 +67,11 @@ public class LoginActivity extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private boolean finished = false;
     private boolean navigatedHome = false;
-    private boolean appAuthAttempted = false;
 
     private final Runnable poll = new Runnable() {
         @Override
         public void run() {
             if (finished || webView == null) return;
-            if (!appAuthAttempted && TikTokShare.isInstalled(LoginActivity.this)) {
-                webView.evaluateJavascript(APP_AUTH_SCRIPT, clicked -> {
-                    if ("true".equals(clicked) && !appAuthAttempted) {
-                        appAuthAttempted = true;
-                        Log.d(TAG, "Handing TikTok sign-in off to the installed TikTok app");
-                    }
-                });
-            }
             webView.evaluateJavascript(ACCOUNT_SCRIPT, value -> {
                 if (finished) return;
                 String[] account = parseAccount(value);
@@ -192,29 +158,13 @@ public class LoginActivity extends Activity {
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
         TextView sub = new TextView(this);
-        sub.setText(TikTokShare.isInstalled(this)
-                ? "Handing off to your TikTok app · CueFrame never sees your password"
-                : "TikTok app not installed · sign in below or open your browser");
+        sub.setText("TikTok's own login page · CueFrame never sees your password");
         sub.setTextColor(Color.parseColor("#8E8A83"));
         sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
         sub.setPadding(0, dp(2), 0, 0);
         copy.addView(title);
         copy.addView(sub);
         bar.addView(copy);
-
-        TextView browser = new TextView(this);
-        browser.setText("Browser");
-        browser.setTextColor(Color.parseColor("#D8D4CD"));
-        browser.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        browser.setTypeface(browser.getTypeface(), android.graphics.Typeface.BOLD);
-        browser.setPadding(dp(10), dp(12), dp(10), dp(12));
-        browser.setClickable(true);
-        browser.setOnClickListener(view -> {
-            if (!TikTokBrowser.openLogin(this)) {
-                Toast.makeText(this, "Couldn't open the default browser.", Toast.LENGTH_LONG).show();
-            }
-        });
-        bar.addView(browser);
 
         TextView close = new TextView(this);
         close.setText("Close");
@@ -261,6 +211,15 @@ public class LoginActivity extends Activity {
         WebView.setWebContentsDebuggingEnabled(true);
         webView.loadUrl(LOGIN_URL);
         handler.postDelayed(poll, 1500);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (finished || webView == null) return;
+        // Check immediately when coming back from TikTok's app (or another tab).
+        handler.removeCallbacks(poll);
+        handler.postDelayed(poll, 500);
     }
 
     private String[] parseAccount(String rawValue) {

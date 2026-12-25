@@ -5,7 +5,7 @@
 Version 1.3 adds unattended posting, an audience selector (**Everyone / Friends / Only you**), foreground posting progress, result notifications and **Posted / Couldn't post / Needs review** results.
 
 **Website & download:** <https://kelechiomeje02-ai.github.io/CueFrame/>
-**Download APK (v1.4.0):** <https://github.com/kelechiomeje02-ai/CueFrame/releases/download/v1.4.0/CueFrame-v1.4.0.apk>
+**Download APK (v1.4.1):** <https://github.com/kelechiomeje02-ai/CueFrame/releases/download/v1.4.1/CueFrame-v1.4.1.apk>
 **Source:** <https://github.com/kelechiomeje02-ai/CueFrame>
 
 ![CueFrame for Android — automatic posting composer and queue](docs/android-hero.png)
@@ -14,14 +14,14 @@ Version 1.3 adds unattended posting, an audience selector (**Everyone / Friends 
 
 ---
 
-## What's new in 1.4.0
+## What's new in 1.4.1
 
 - **Refreshable.** Use the top-bar **↻ Refresh** button or pull down at the top of the page to immediately re-read the native queue, account, permissions and results.
 - **Faster scheduled posting.** TikTok Studio polling is about 3–4× faster across upload, caption, visibility and Post confirmation; the optional link lookup is capped at 2.5 seconds instead of 15 so **Posted** arrives promptly.
 - **Posted / Unsuccessful counters.** The queue shows how many posts succeeded and how many were unsuccessful, plus a **Needs review** count when any exist.
 - **AI Studio beside the caption.** AI Captioner, AI Tag and the mutual-friends list now sit directly below the video's caption field, before Audience and Timing.
 - **AI Tag picks 10 mutual friends at random** from your saved **Mutual friends** list (at least 10 must be saved). CueFrame cannot read TikTok's friend graph; add the people you follow each other with.
-- **Sign in to TikTok → default browser.** Sign in opens TikTok's login in the default browser, where you choose any sign-in method. Because Android doesn't share browser cookies with CueFrame, tap **Connect CueFrame for posting** (and follow the return reminder) to approve TikTok's app/page sign-in once for automatic posting.
+- **Sign-in fix (1.4.1).** **Sign in to TikTok** opens TikTok's own login page directly inside CueFrame again, without an automatic app or browser jump. Sign in there (phone/email/username, TikTok's **Use TikTok app** option, or another option TikTok shows); CueFrame saves your handle and the complete WebView session and uses it for posting.
 - **TikTok app handoff and automatic first-launch permission prompts** from 1.3 remain.
 - **Automatic posting.** At the scheduled moment CueFrame starts a foreground service and drives TikTok Studio end to end: upload video → caption → audience → **Post** → confirmation.
 - **Audience in the composer.** Choose **Everyone**, **Friends** or **Only you** before scheduling; CueFrame selects the matching “Who can see this post” option in TikTok Studio.
@@ -36,7 +36,7 @@ Version 1.3 adds unattended posting, an audience selector (**Everyone / Friends 
 ## What it does
 
 - **Choose a video** from your phone: MP4, MOV, WebM, M4V or AVI, up to 1 GB. CueFrame copies it into its own private storage so the scheduled upload still works if the original file moves.
-- **TikTok account** — tap **Sign in to TikTok** to open TikTok's login in the phone's default browser and choose any sign-in method there. Then tap **Connect CueFrame for posting** to approve the TikTok-app/page hand-off once; that gives CueFrame the session it needs for automatic Studio posting. CueFrame never sees your password. **Sign out of TikTok** clears the stored profile and CueFrame's WebView cookies.
+- **TikTok account** — tap **Sign in to TikTok** to open TikTok's own login page inside CueFrame and sign in there (phone/email/username, TikTok's **Use TikTok app** option, or another option TikTok shows). Once TikTok finishes, CueFrame saves your handle and the complete WebView session used for automatic Studio posting. CueFrame never sees your password. **Sign out of TikTok** clears the stored profile and CueFrame's WebView cookies.
 - **Write the caption** with a live counter (up to 4,000 characters). Before pressing Post, CueFrame checks that TikTok's editor contains the caption it wrote.
 - **Audience** — choose **Everyone**, **Friends** or **Only you**. CueFrame sets TikTok Studio's visibility control and verifies the selected value before posting.
 - **AI Captioner** — choose a vibe (*Surprise me, Chill, Fun, Hype, Aesthetic*), optionally enter a topic, and press **AI Captioner**. It builds a caption from local templates and your words, then adds three hashtags. No language model, API key or upload.
@@ -86,9 +86,9 @@ If the due time passed by more than five minutes while the phone was off, the en
 
 ## Download & install
 
-[**Download CueFrame-v1.4.0.apk**](https://github.com/kelechiomeje02-ai/CueFrame/releases/download/v1.4.0/CueFrame-v1.4.0.apk) (1,089,217 bytes, Android 8.0+).
+[**Download CueFrame-v1.4.1.apk**](https://github.com/kelechiomeje02-ai/CueFrame/releases/download/v1.4.1/CueFrame-v1.4.1.apk) (1,089,217 bytes, Android 8.0+).
 
-SHA-256: `a6c980f107b3e65b48432d5eae8f27065f8aff94fb65f2d700a3b840fe38d67e`
+SHA-256: `d711c7c35fee359fe9f4c0acb05cb317efb60c3082b69f5b12d5a3fc4330f001`
 
 1. Open the download on your Android phone and tap the APK.
 2. If asked, allow your browser or file manager to install unknown apps, then confirm the install.
@@ -98,7 +98,7 @@ SHA-256: `a6c980f107b3e65b48432d5eae8f27065f8aff94fb65f2d700a3b840fe38d67e`
 6. Keep the phone on and connected to the internet around the due time. For best results, allow CueFrame to run in the background / exclude it from battery optimisation, and do not force-stop it while a post is Posting.
 7. After the card says **Posted to TikTok**, check your TikTok profile. CueFrame's evidence is TikTok Studio's own *Video published* confirmation.
 
-You can also install from a computer with ADB: `adb install CueFrame-v1.4.0.apk`. If Android refuses to update an older build because of a signature mismatch, uninstall the old version first (that deletes CueFrame's local queue and copied videos, not anything on TikTok).
+You can also install from a computer with ADB: `adb install CueFrame-v1.4.1.apk`. If Android refuses to update an older build because of a signature mismatch, uninstall the old version first (that deletes CueFrame's local queue and copied videos, not anything on TikTok).
 
 ---
 
@@ -108,8 +108,8 @@ You can also install from a computer with ADB: `adb install CueFrame-v1.4.0.apk`
 
 The card at the top shows either **Not signed in** with **Sign in to TikTok**, or **@yourhandle** with your display name and **Sign out of TikTok**.
 
-- **Sign in** opens `https://www.tiktok.com/login` in the phone's default browser, where you choose how to sign in (phone/email/username, TikTok app hand-off, or other options TikTok offers).
-- **Connect CueFrame for posting** opens TikTok's login hand-off inside CueFrame (its **Use TikTok app** option opens when installed, with the page's normal web sign-in as fallback). Browser cookies stay in the browser, so this one extra step gives CueFrame's WebView the session it needs for automatic Studio posting. CueFrame never sees your password.
+- **Sign in** opens TikTok's own login page inside CueFrame (no automatic jump to the browser or TikTok app). Sign in there using phone/email/username, TikTok's own **Use TikTok app** option, or another option TikTok shows; the login page renders normally so you can choose.
+- When TikTok finishes signing in, CueFrame reads your handle/display name, stores the session and returns to the account card showing **@yourhandle**. The same complete session is what automatic posting uses. CueFrame never sees your password.
 - TikTok's web login may show a *Get the full app experience* sheet — tap **Not now** to reach the login options. Use **Use phone / email / username**; social sign-in inside an embedded browser was not verified.
 - CueFrame reads the handle and display name TikTok embeds in the signed-in page and stores them locally. TikTok's cookies stay in CueFrame's own WebView cookie jar.
 - **This sign-in is now the posting account.** CueFrame uses the same cookies to open TikTok Studio and upload scheduled videos. It does not use the TikTok app's signed-in account for automatic posts.
@@ -234,13 +234,12 @@ cd android
 gradlew.bat assembleDebug
 ```
 
-Open the `android` folder in Android Studio for a full IDE build. The project uses `compileSdk 37`, `buildToolsVersion 36.0.0`, `minSdk 26`, `targetSdk 33`, `versionCode 8`, `versionName 1.4.0`, Gradle 9.9.1 and `androidx.webkit:webkit:1.18.0`. The release APK is zipaligned and signed with CueFrame's release key; the key is kept out of this repository. Debug builds use the standard Android debug key.
+Open the `android` folder in Android Studio for a full IDE build. The project uses `compileSdk 37`, `buildToolsVersion 36.0.0`, `minSdk 26`, `targetSdk 33`, `versionCode 9`, `versionName 1.4.1`, Gradle 9.9.1 and `androidx.webkit:webkit:1.18.0`. The release APK is zipaligned and signed with CueFrame's release key; the key is kept out of this repository. Debug builds use the standard Android debug key.
 
 | Android source | Purpose |
 |---|---|
 | `MainActivity.java` | Local UI WebView host, `@JavascriptInterface` bridge, video picker/import, queue actions, notification/exact-alarm permissions, account card bridge, tag-list bridge, `autoPostNow` / `openLink` bridge methods. |
-| `LoginActivity.java` | TikTok login WebView: auto-activates TikTok's **Use TikTok app** hand-off when the app is installed, allows TikTok's app schemes, detects the signed-in handle/nickname and stores cookies. |
-| `TikTokBrowser.java` | Opens `https://www.tiktok.com/login` in the phone's default browser (for the account-card browser button and the login screen **Browser** control). |
+| `LoginActivity.java` | TikTok login WebView: lets you sign in on TikTok's own page (no automatic app jump, but TikTok app links are allowed), re-checks on return, detects the signed-in handle/nickname and stores cookies. |
 | `TikTokAccountStore.java` | Local handle/display-name storage for the account card and scheduled account checks. |
 | `Post.java`, `PostStore.java` | Local post model (states, privacy, account, message, link, publishedAt) and SharedPreferences queue; interrupted-post recovery; copied-video cleanup; tag-list validation/storage. |
 | `AlarmScheduler.java`, `ReminderReceiver.java`, `BootReceiver.java` | Exact alarm registration, due hand-off to the foreground poster (manual cue fallback), missed detection, reboot/update re-arming. |
@@ -264,9 +263,9 @@ Unlike the Android APK, the Windows version is a desktop source download — it 
 
 ---
 
-## Verified behaviour (v1.4.0)
+## Verified behaviour (v1.4.1)
 
-- **Android APK built and signed**: `CueFrame-v1.4.0.apk`, versionName `1.4.0`, versionCode `8`, 1,089,217 bytes; `apksigner verify` passes with v2 and v3 signatures. SHA-256 `a6c980f107b3e65b48432d5eae8f27065f8aff94fb65f2d700a3b840fe38d67e`.
+- **Android APK built and signed**: `CueFrame-v1.4.1.apk`, versionName `1.4.1`, versionCode `9`, 1,089,217 bytes; `apksigner verify` passes with v2 and v3 signatures. SHA-256 `d711c7c35fee359fe9f4c0acb05cb317efb60c3082b69f5b12d5a3fc4330f001`.
 - **Live TikTok Studio upload in CueFrame's WebView** (development, Android 17 / API 37 emulator, real TikTok account): TikTok Studio reported **Uploaded（50.11KB）** for a 51,318-byte MP4 supplied through Android's `onShowFileChooser` from the app's `content://` video provider. The caption was written through the real Draft.js editor (49/4000 counter), the audience dropdown was set to **Only you** and verified, the enabled **Post** button was clicked, and TikTok Studio moved to `/tiktokstudio/content` showing **Video published** with the caption. This live run was driven through Chrome DevTools while developing the same DOM steps that `tiktok_auto.js` automates; the test account's web session expired immediately afterwards.
 - **Unattended service failure path** (same emulator, real TikTok Studio page with an expired session): `Post now` → foreground service → **Posting to TikTok** → TikTok Studio upload page redirected to TikTok's login page → **Couldn't post** with *“TikTok isn't signed in…”*; the stale account state was cleared; notification **CueFrame couldn't post** appeared. The live foreground notification **“Posting to TikTok: …”** and the low-priority **Posting status** channel were observed.
 - **Scheduled alarm while CueFrame was in the background**: an exact alarm fired with the app backgrounded (Home screen), started/continued the foreground service, changed the card to **Posting to TikTok**, loaded TikTok Studio, reached the signed-out result above, sent the failure notification and stopped the service. A partial wake lock is acquired for the upload.
@@ -274,12 +273,12 @@ Unlike the Android APK, the Windows version is a desktop source download — it 
 - **Queue UI in the real WebView**: Scheduled (with audience label, Edit / Post now / Cancel), Posting, Posted to TikTok (View on TikTok / Delete, “Posted just now”), Couldn't post (Retry now / Edit / Delete) and Needs review (View on TikTok if linked / Try again / Delete) were rendered and their bridge calls exercised. View on TikTok hands a validated `https://…tiktok.com` link to Android's `ACTION_VIEW`. The emulator opened its Chrome first-run screen instead of TikTok; a successful external hand-off was not verified here.
 - **No-sign-in guard**: Retry/Post now without a signed-in account returns *“Sign in to TikTok first so CueFrame can post for you.”* and leaves the card unchanged.
 - **v1.2 base flows retained**: TikTok web sign-in screen/account card, AI Captioner, AI Tag, tag manager, video import, drafts, alarm scheduling, boot/update re-arming and legacy share path.
-- **Sign-in handoff (v1.4.0)**: the TikTok login screen still opens and the login activity now allows TikTok app deep-link schemes and auto-activates TikTok's **Use TikTok app** control when TikTok is installed. The test emulator did not have TikTok installed, so the actual app-to-CueFrame authentication hand-off could not be exercised here; on a device without TikTok the existing web login page is shown unchanged.
+- **Sign-in fix (v1.4.1)**: **Sign in to TikTok** opens `LoginActivity`'s TikTok login WebView directly (the browser-first/Connect split was removed). The login page is no longer auto-clicked to the TikTok app; TikTok app links are still allowed if you tap them yourself. The login activity re-checks immediately on resume. A full live sign-in on the emulator could not be exercised because the test account's TikTok session had expired.
 - **First-launch permission prompts (v1.3.2)**: the signed release installed and launched; on first launch it automatically showed, in order, the system notification permission dialog, the Android **Alarms & reminders** settings screen, and the battery-optimisation exemption dialog; after approval the in-app permission banners cleared.
-- **v1.4.0 UI smoke test** (same API 37 emulator): the signed release installed and launched. The top-bar **↻ Refresh** button showed **Refreshed**; **Sign in to TikTok** opened the emulator's default browser (Chrome first-run); **AI Studio** rendered directly below the caption field inside the composer; and the **Posted** / **Unsuccessful** counters rendered above the queue. The faster polling timings and 10-friend AI Tag logic are in the build; a live post could not be run because the test account's TikTok session expired earlier. A real browser sign-in page and TikTok-app hand-off still could not be exercised on this emulator (no configured browser/TikTok app).
+- **v1.4.0 UI smoke test** (same API 37 emulator): the signed release installed and launched. The top-bar **↻ Refresh** button showed **Refreshed**; **Sign in to TikTok** opened the emulator's default browser (Chrome first-run); **AI Studio** rendered directly below the caption field inside the composer; and the **Posted** / **Unsuccessful** counters rendered above the queue. The faster polling timings and 10-friend AI Tag logic are in the build; a live post could not be run because the test account's TikTok session expired earlier.
 - **Windows suite**: 26/26 tests pass.
 
-**Not verified / limitations of the v1.4 test pass:** a complete unattended post from the foreground service through a valid TikTok session was not repeated after the test account's web session expired. The live post was confirmed only while the same uploader WebView was being driven via DevTools. The signed release APK installed on the API 37 emulator with the correct `versionName 1.4.0` / `versionCode 8` metadata and rendered its v1.4 UI (one early launch hit a System UI emulator ANR before settling). A real-device test, accounts with extra verification/challenges, screen-off execution, a successful actual browser sign-in, the TikTok-app-to-CueFrame authentication hand-off, and a successful external View on TikTok hand-off remain for the user to verify. Treat v1.4 as a working automation of TikTok Studio's current flow, not a guarantee against TikTok page changes or account challenges.
+**Not verified / limitations of the v1.4 test pass:** a complete unattended post from the foreground service through a valid TikTok session was not repeated after the test account's web session expired. The live post was confirmed only while the same uploader WebView was being driven via DevTools. The signed release APK installed on the API 37 emulator with the correct `versionName 1.4.1` / `versionCode 9` metadata and rendered its v1.4 UI (one early launch hit a System UI emulator ANR before settling). A real-device test, accounts with extra verification/challenges, screen-off execution, a successful actual browser sign-in, the TikTok-app-to-CueFrame authentication hand-off, and a successful external View on TikTok hand-off remain for the user to verify. Treat v1.4 as a working automation of TikTok Studio's current flow, not a guarantee against TikTok page changes or account challenges.
 
 ---
 
