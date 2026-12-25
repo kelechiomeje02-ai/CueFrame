@@ -1,0 +1,464 @@
+package io.github.kelechiomeje02ai.cueframe;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.AlarmManager;
+import android.content.ContentResolver;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
+import android.graphics.Color;
+import android.media.MediaMetadataRetriever;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.provider.OpenableColumns;
+import android.provider.Settings;
+import android.util.Log;
+import android.webkit.JavascriptInterface;
+import android.webkit.MimeTypeMap;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
+
+/**
+ * CueFrame for Android.
+ *
+ * The UI is a local HTML asset. Native code supplies the video picker, local queue, alarms,
+ * notifications and the hand-off to TikTok's own editor. There is no web server and no network
+ * permission: the phone does everything locally, just like CueFrame on a PC.
+ */
+public class MainActivity extends Activity {
+    private static final String TAG = "CueFrame";
+    private static final int REQ_PICK_VIDEO = 1001;
+    private static final int REQ_NOTIFICATION = 1002;
+    private static final long MAX_VIDEO_BYTES = 1024L * 1024L * 1024L;
+    private static final long MIN_LEAD_MS = 120000L;
+    private static final Pattern VIDEO_ID = Pattern.compile("^[a-f0-9-]{36}$");
+
+    private WebView webView;
+    private PostStore store;
+    private boolean pageReady = false;
+    private final Map<String, JSONObject> pendingVideos = new ConcurrentHashMap<>();
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        store = new PostStore(this);
+        store.cleanupVideos(null);
+        NotificationHelper.ensureChannel(this);
+
+        getWindow().setStatusBarColor(Color.parseColor("#0C0D0F"));
+        getWindow().setNavigationBarColor(Color.parseColor("#0C0D0F"));
+
+        webView = new WebView(this);
+        webView.setBackgroundColor(Color.parseColor("#0C0D0F"));
+        WebSettings settings = webView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setAllowFileAccess(true);
+        settings.setAllowContentAccess(false);
+        settings.setAllowFileAccessFromFileURLs(false);
+        settings.setAllowUniversalAccessFromFileURLs(false);
+        settings.setMediaPlaybackRequiresUserGesture(true);
+        settings.setSupportZoom(false);
+        webView.setWebChromeClient(new WebChromeClient());
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                // The app is entirely local; never navigate away to a website.
+                return true;
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                pageReady = true;
+                callJs("window.CueFrame && window.CueFrame.onNativeChange && window.CueFrame.onNativeChange();");
+            }
+        });
+        webView.addJavascriptInterface(new Bridge(), "CueNative");
+        WebView.setWebContentsDebuggingEnabled(true);
+        setContentView(webView);
+        webView.loadUrl("file:///android_asset/www/index.html");
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (pageReady) {
+            callJs("window.CueFrame && window.CueFrame.onNativeChange && window.CueFrame.onNativeChange();");
+        }
+    }
+
+    private void callJs(String script) {
+        runOnUiThread(() -> {
+            if (webView != null) webView.evaluateJavascript(script, null);
+        });
+    }
+
+    private void requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            runOnUiThread(() -> requestPermissions(
+                    new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIFICATION));
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_NOTIFICATION) {
+            callJs("window.CueFrame && window.CueFrame.onNativeChange && window.CueFrame.onNativeChange();");
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_PICK_VIDEO) return;
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) {
+            callJs("window.CueFrame && window.CueFrame.onVideo && window.CueFrame.onVideo(null);");
+            return;
+        }
+        importVideo(data.getData());
+    }
+
+    /** Copy the picked video into app-private storage so the later cue still works if it moves. */
+    private void importVideo(final Uri uri) {
+        new Thread(() -> {
+            String error = null;
+            JSONObject result = null;
+            File target = null;
+            try {
+                ContentResolver resolver = getContentResolver();
+                String name = null;
+                long declaredSize = -1;
+                try (Cursor cursor = resolver.query(uri,
+                        new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE}, null, null, null)) {
+                    if (cursor != null && cursor.moveToFirst()) {
+                        int nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                        int sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE);
+                        if (nameIndex >= 0) name = cursor.getString(nameIndex);
+                        if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) declaredSize = cursor.getLong(sizeIndex);
+                    }
+                }
+
+                String mime = resolver.getType(uri);
+                if (mime == null || !mime.startsWith("video/")) {
+                    mime = null;
+                    if (name != null) {
+                        int dot = name.lastIndexOf('.');
+                        if (dot >= 0) {
+                            String extension = name.substring(dot + 1).toLowerCase();
+                            mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension);
+                        }
+                    }
+                    if (mime == null || !mime.startsWith("video/")) mime = "video/mp4";
+                }
+
+                long duration = 0;
+                MediaMetadataRetriever retriever = new MediaMetadataRetriever();
+                try {
+                    retriever.setDataSource(this, uri);
+                    String raw = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
+                    if (raw != null) duration = Long.parseLong(raw);
+                } catch (Exception ignored) {
+                    // Some containers do not expose a duration; the file still plays.
+                } finally {
+                    try { retriever.release(); } catch (Exception ignored) {}
+                }
+
+                if (declaredSize > MAX_VIDEO_BYTES) {
+                    error = "Choose a video under 1 GB.";
+                } else {
+                    String videoId = UUID.randomUUID().toString();
+                    File output = new File(store.videosDir(), videoId);
+                    target = output;
+                    long total = 0;
+                    try (InputStream in = resolver.openInputStream(uri)) {
+                        if (in == null) throw new IOException("The picker returned no readable video.");
+                        try (OutputStream out = new FileOutputStream(output)) {
+                            byte[] buffer = new byte[256 * 1024];
+                            int read;
+                            while ((read = in.read(buffer)) > 0) {
+                                total += read;
+                                if (total > MAX_VIDEO_BYTES) throw new IOException("Video is over 1 GB.");
+                                out.write(buffer, 0, read);
+                            }
+                            out.flush();
+                        }
+                    }
+                    if (total <= 0) throw new IOException("Empty video file.");
+
+                    JSONObject video = new JSONObject();
+                    video.put("videoId", videoId);
+                    video.put("videoName", name == null || name.trim().isEmpty() ? "video" : name);
+                    video.put("videoSize", total);
+                    video.put("durationMs", duration);
+                    video.put("mime", mime);
+                    pendingVideos.put(videoId, video);
+                    result = video;
+                }
+            } catch (Exception failure) {
+                Log.w(TAG, "Could not import the chosen video", failure);
+                error = "Could not read that video. Try an MP4, MOV or WebM file under 1 GB.";
+                if (target != null) {
+                    //noinspection ResultOfMethodCallIgnored
+                    target.delete();
+                }
+            }
+
+            String message = error != null
+                    ? "window.CueFrame && window.CueFrame.onVideoError(" + JSONObject.quote(error) + ");"
+                    : "window.CueFrame && window.CueFrame.onVideo(" + (result == null ? "null" : result.toString()) + ");";
+            callJs(message);
+        }).start();
+    }
+
+    private static String okJson() {
+        return "{\"ok\":true}";
+    }
+
+    private static String errorJson(String message) {
+        JSONObject out = new JSONObject();
+        try {
+            out.put("ok", false);
+            out.put("error", message);
+        } catch (JSONException ignored) {}
+        return out.toString();
+    }
+
+    private static String errorJson(String message, String extraKey) {
+        JSONObject out = new JSONObject();
+        try {
+            out.put("ok", false);
+            out.put("error", message);
+            out.put(extraKey, true);
+        } catch (JSONException ignored) {}
+        return out.toString();
+    }
+
+    private boolean exactAlarmsAllowed() {
+        if (Build.VERSION.SDK_INT < 31) return true;
+        AlarmManager manager = getSystemService(AlarmManager.class);
+        return manager != null && manager.canScheduleExactAlarms();
+    }
+
+    private String upsert(String payload, boolean schedule) {
+        try {
+            JSONObject in = new JSONObject(payload);
+            String id = in.optString("id", "");
+            Post old = id.isEmpty() ? null : store.get(id);
+
+            String caption = in.optString("caption", "").trim();
+            if (caption.length() > 4000) return errorJson("A TikTok caption can be up to 4,000 characters.");
+
+            String videoId = in.optString("videoId", "");
+            if (videoId.isEmpty() || !VIDEO_ID.matcher(videoId).matches()
+                    || !new File(store.videosDir(), videoId).isFile()) {
+                return errorJson("Choose a video first.");
+            }
+
+            JSONObject pending = pendingVideos.get(videoId);
+            String videoName = in.optString("videoName", "");
+            if (videoName.isEmpty() && pending != null) videoName = pending.optString("videoName", "");
+            if (videoName.isEmpty()) videoName = "video";
+
+            long videoSize = in.optLong("videoSize", 0);
+            if (videoSize <= 0) videoSize = new File(store.videosDir(), videoId).length();
+            long durationMs = in.optLong("durationMs", 0);
+            if (durationMs <= 0 && pending != null) durationMs = pending.optLong("durationMs", 0);
+            String mime = in.optString("mime", "");
+            if (!mime.startsWith("video/")) {
+                mime = pending != null ? pending.optString("mime", "video/mp4") : "video/mp4";
+            }
+
+            long dueAt = in.optLong("dueAt", 0);
+            long now = System.currentTimeMillis();
+            if (schedule) {
+                if (dueAt < now + MIN_LEAD_MS) {
+                    return errorJson("Choose a time at least two minutes from now.");
+                }
+                if (!NotificationHelper.notificationsAllowed(this)) {
+                    requestNotificationPermission();
+                    return errorJson("Allow notifications so CueFrame can cue you at the due time, then tap Schedule again.", "needsNotification");
+                }
+            }
+
+            Post post = old != null ? old : new Post();
+            if (old == null) {
+                post.id = UUID.randomUUID().toString();
+                post.createdAt = now;
+            }
+            post.caption = caption;
+            post.videoId = videoId;
+            post.videoName = videoName;
+            post.videoSize = videoSize;
+            post.durationMs = durationMs;
+            post.mime = mime;
+            if (schedule) {
+                post.state = Post.SCHEDULED;
+                post.dueAt = dueAt;
+                post.sentAt = 0;
+            } else {
+                post.state = Post.DRAFT;
+                if (dueAt > 0) post.dueAt = dueAt;
+                post.sentAt = 0;
+                AlarmScheduler.cancel(this, post.id);
+            }
+            store.save(post);
+
+            boolean exact = true;
+            if (schedule) {
+                AlarmScheduler.cancel(this, post.id);
+                exact = AlarmScheduler.schedule(this, post);
+            }
+            pendingVideos.remove(videoId);
+            store.cleanupVideos(new HashSet<>(pendingVideos.keySet()));
+
+            JSONObject out = new JSONObject();
+            out.put("ok", true);
+            out.put("exact", exact);
+            out.put("postId", post.id);
+            return out.toString();
+        } catch (JSONException failure) {
+            return errorJson("CueFrame couldn't read that post. Try again.");
+        }
+    }
+
+    /** The only object exposed to the local WebView. Methods are synchronous unless noted. */
+    private class Bridge {
+        @JavascriptInterface
+        public String getState() {
+            JSONObject out = new JSONObject();
+            try {
+                JSONArray posts = new JSONArray();
+                for (Post post : store.all()) posts.put(post.toJson());
+                out.put("posts", posts);
+                out.put("notificationsAllowed", NotificationHelper.notificationsAllowed(MainActivity.this));
+                out.put("exactAlarmsAllowed", exactAlarmsAllowed());
+                out.put("tiktokInstalled", TikTokShare.isInstalled(MainActivity.this));
+                out.put("version", "1.1.0");
+            } catch (JSONException ignored) {}
+            return out.toString();
+        }
+
+        @JavascriptInterface
+        public String pickVideo() {
+            runOnUiThread(() -> {
+                try {
+                    Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    picker.addCategory(Intent.CATEGORY_OPENABLE);
+                    picker.setType("video/*");
+                    picker.putExtra(Intent.EXTRA_LOCAL_ONLY, true);
+                    startActivityForResult(picker, REQ_PICK_VIDEO);
+                } catch (Exception error) {
+                    callJs("window.CueFrame && window.CueFrame.onVideoError('No file picker is available on this phone.');");
+                }
+            });
+            return "{\"pending\":true}";
+        }
+
+        @JavascriptInterface
+        public String saveDraft(String payload) {
+            return upsert(payload, false);
+        }
+
+        @JavascriptInterface
+        public String schedulePost(String payload) {
+            return upsert(payload, true);
+        }
+
+        @JavascriptInterface
+        public String deletePost(String id) {
+            Post post = store.get(id);
+            if (post == null) return errorJson("That post is no longer in the queue.");
+            AlarmScheduler.cancel(MainActivity.this, post.id);
+            store.remove(post.id);
+            store.cleanupVideos(new HashSet<>(pendingVideos.keySet()));
+            return okJson();
+        }
+
+        @JavascriptInterface
+        public String cancelSchedule(String id) {
+            Post post = store.get(id);
+            if (post == null) return errorJson("That post is no longer in the queue.");
+            AlarmScheduler.cancel(MainActivity.this, post.id);
+            post.state = Post.DRAFT;
+            post.dueAt = 0;
+            post.sentAt = 0;
+            store.save(post);
+            return okJson();
+        }
+
+        @JavascriptInterface
+        public String sendNow(String id) {
+            Post post = store.get(id);
+            if (post == null) return errorJson("That post is no longer in the queue.");
+            if (post.videoId.isEmpty()) return errorJson("Choose a video first.");
+            runOnUiThread(() -> startActivity(new Intent(MainActivity.this, PostActivity.class)
+                    .putExtra(AlarmScheduler.EXTRA_POST_ID, post.id)));
+            return okJson();
+        }
+
+        @JavascriptInterface
+        public String snooze(String id, int minutes) {
+            Post post = store.get(id);
+            if (post == null) return errorJson("That post is no longer in the queue.");
+            post.state = Post.SCHEDULED;
+            post.dueAt = System.currentTimeMillis() + Math.max(1, minutes) * 60000L;
+            store.save(post);
+            boolean exact = AlarmScheduler.schedule(MainActivity.this, post);
+            JSONObject out = new JSONObject();
+            try {
+                out.put("ok", true);
+                out.put("exact", exact);
+            } catch (JSONException ignored) {}
+            return out.toString();
+        }
+
+        @JavascriptInterface
+        public String requestNotifications() {
+            if (Build.VERSION.SDK_INT >= 33 && !NotificationHelper.notificationsAllowed(MainActivity.this)) {
+                requestNotificationPermission();
+                return "true";
+            }
+            return "false";
+        }
+
+        @JavascriptInterface
+        public String openExactAlarmSettings() {
+            if (Build.VERSION.SDK_INT >= 31) {
+                runOnUiThread(() -> {
+                    try {
+                        Intent intent = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                Uri.parse("package:" + getPackageName()));
+                        startActivity(intent);
+                    } catch (Exception error) {
+                        try {
+                            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    Uri.parse("package:" + getPackageName())));
+                        } catch (Exception ignored) {}
+                    }
+                });
+            }
+            return "true";
+        }
+    }
+}

@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>CueFrame — schedule TikTok videos from your PC</title>
+  <meta name="description" content="CueFrame posts your videos to your TikTok account automatically at the time you pick.">
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body data-session-key="{{ session_key }}">
+  <a class="skip-link" href="#composer">Skip to the composer</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/" aria-label="CueFrame home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="32" height="32">
+            <rect x="1" y="1" width="30" height="30" rx="9" fill="currentColor"></rect>
+            <path d="M12.3 9.6v12.8L23.4 16 12.3 9.6Z" fill="#140b07"></path>
+          </svg>
+        </span>
+        <span class="brand-name">CueFrame</span>
+        <span class="brand-tag">TikTok studio</span>
+      </a>
+      <nav class="topbar-actions" aria-label="App actions">
+        <button type="button" class="text-btn" id="how-btn">How it works</button>
+        <button type="button" class="account-pill" id="tiktok-btn" aria-haspopup="dialog">
+          <span class="status-dot" id="tiktok-dot" aria-hidden="true"></span>
+          <span id="tiktok-label">TikTok · checking…</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="app-banner" id="app-banner" role="alert" hidden>
+    <div class="app-banner-inner">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 10v4"/><circle cx="12" cy="17" r=".7" fill="currentColor" stroke="none"/></svg>
+      <span id="app-banner-text"></span>
+      <button type="button" class="btn small" id="app-banner-btn">Reload</button>
+    </div>
+  </div>
+
+  <main class="page">
+    <section class="intro" aria-labelledby="page-title">
+      <div class="intro-copy">
+        <p class="eyebrow"><span class="eyebrow-rule" aria-hidden="true"></span>TikTok scheduling, on this PC</p>
+        <h1 id="page-title">Post on cue<span class="title-dot">.</span></h1>
+        <p class="lede">Upload a TikTok, choose its moment, and CueFrame posts it through Chrome to <strong>your TikTok account</strong>. Keep this window open until it says <strong>Posted</strong> — this PC does the posting.</p>
+      </div>
+      <ol class="flow" aria-label="The CueFrame workflow">
+        <li>
+          <span class="flow-num">01</span>
+          <span class="flow-copy"><strong>Upload</strong><span>Drop in your video</span></span>
+        </li>
+        <li>
+          <span class="flow-num">02</span>
+          <span class="flow-copy"><strong>Cue it</strong><span>Caption, audience &amp; time</span></span>
+        </li>
+        <li>
+          <span class="flow-num">03</span>
+          <span class="flow-copy"><strong>Posted on TikTok</strong><span>Chrome does it at your time</span></span>
+        </li>
+      </ol>
+    </section>
+
+    <div class="workspace">
+      <!-- ───────────────────────── Composer ───────────────────────── -->
+      <section class="panel composer" id="composer" tabindex="-1" aria-labelledby="composer-title">
+        <header class="panel-head">
+          <div>
+            <p class="eyebrow">Compose</p>
+            <h2 id="composer-title">New post</h2>
+          </div>
+          <button type="button" class="btn ghost small" id="new-post-btn" hidden>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            New post
+          </button>
+        </header>
+
+        <form id="composer-form" novalidate autocomplete="off">
+          <div id="composer-fields">
+            <!-- Step 1 · Video -->
+            <section class="step" aria-labelledby="step-video-title">
+              <h3 class="step-title" id="step-video-title"><span class="step-num">01</span>Video</h3>
+
+              <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Choose a video file to upload. MP4, MOV, M4V, WebM or AVI, up to 1 gigabyte.">
+                <span class="drop-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4"/><path d="m7.5 8.5 4.5-4.5 4.5 4.5"/><path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/></svg>
+                </span>
+                <span class="drop-copy">
+                  <strong>Drop your video here</strong>
+                  <span>or <span class="drop-browse">browse files</span></span>
+                </span>
+                <span class="drop-note">MP4, MOV, M4V, WebM or AVI · up to 1 GB</span>
+              </div>
+              <input type="file" id="video-input" class="visually-hidden" tabindex="-1"
+                     accept=".mp4,.mov,.m4v,.webm,.avi,video/mp4,video/quicktime,video/x-m4v,video/webm,video/x-msvideo">
+
+              <div class="media-card" id="media-card" hidden>
+                <div class="media-frame">
+                  <video id="video-preview" controls preload="metadata" playsinline></video>
+                </div>
+                <div class="media-info">
+                  <p class="media-name" id="media-name"></p>
+                  <p class="media-meta"><span id="media-size"></span><span aria-hidden="true">·</span><span id="media-duration"></span></p>
+                  <div class="media-actions">
+                    <button type="button" class="btn ghost small" id="replace-video-btn">Replace video</button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Step 2 · Details -->
+            <section class="step" aria-labelledby="step-details-title">
+              <h3 class="step-title" id="step-details-title"><span class="step-num">02</span>Details</h3>
+
+              <div class="account-strip" id="account-strip">
+                <span class="channel-icon platform-tiktok" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M16.6 3c.3 2.1 1.5 3.6 3.9 3.8v3c-1.5.1-2.9-.3-4.3-1.2v5.1c0 4.5-3.7 7.9-8 6.9-2.4-.6-4-2.8-4.1-5.4-.1-3.2 2.4-5.8 5.4-6.1.4 0 .9 0 1.3.1v3.3c-.4-.1-.8-.2-1.2-.2-1.5 0-2.7 1.2-2.7 2.8 0 1.5 1.2 2.7 2.7 2.7s2.7-1.2 2.7-2.7V3h4.3Z"/></svg>
+                </span>
+                <span class="account-strip-copy">
+                  <strong id="account-strip-handle">No TikTok connected</strong>
+                  <span id="account-strip-status">Checking TikTok connection…</span>
+                </span>
+                <button type="button" class="btn ghost small" id="account-strip-btn">Manage</button>
+              </div>
+
+              <div class="field">
+                <div class="label-line">
+                  <label for="caption">Caption</label>
+                  <span class="counter" id="caption-count">0 / 4,000</span>
+                </div>
+                <textarea id="caption" name="caption" rows="5" placeholder="Write the words that go with your video…"></textarea>
+                <p class="hint" id="caption-hint">TikTok captions can be up to 4,000 characters.</p>
+              </div>
+
+              <div class="field">
+                <label for="privacy">Who can see this post</label>
+                <div class="select-wrap">
+                  <select id="privacy" name="privacy">
+                    <option value="everyone">Everyone</option>
+                    <option value="friends">Friends</option>
+                    <option value="private">Only you</option>
+                  </select>
+                </div>
+                <p class="hint">CueFrame sets this in TikTok Studio before posting every time.</p>
+              </div>
+            </section>
+
+            <!-- Step 3 · Timing -->
+            <section class="step" aria-labelledby="step-timing-title">
+              <h3 class="step-title" id="step-timing-title"><span class="step-num">03</span>Timing</h3>
+              <div class="due-row">
+                <div class="field due-field">
+                  <label for="due">Publish at <span class="tz-label" id="tz-label"></span></label>
+                  <input type="datetime-local" id="due" name="due">
+                </div>
+                <div class="field preset-field">
+                  <span class="field-label" id="preset-label">Quick pick</span>
+                  <div class="presets" role="group" aria-labelledby="preset-label">
+                    <button type="button" class="chip-btn" data-preset="1h">+1 hour</button>
+                    <button type="button" class="chip-btn" data-preset="3h">+3 hours</button>
+                    <button type="button" class="chip-btn" data-preset="tomorrow9">Tomorrow, 9 AM</button>
+                    <button type="button" class="chip-btn" data-preset="tomorrow19">Tomorrow, 7 PM</button>
+                  </div>
+                </div>
+              </div>
+              <p class="hint" id="due-hint"></p>
+            </section>
+          </div>
+
+          <div class="composer-foot">
+            <div class="form-error" id="composer-error" role="alert" hidden>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5"/><circle cx="12" cy="16.3" r=".7" fill="currentColor" stroke="none"/></svg>
+              <span id="composer-error-text"></span>
+            </div>
+            <div class="composer-progress" id="composer-progress" hidden>
+              <div class="composer-progress-head">
+                <span id="composer-progress-label">Uploading video…</span>
+                <span class="mono" id="composer-progress-pct"></span>
+              </div>
+              <div class="progress" id="composer-progress-bar" role="progressbar" aria-label="Video upload progress" aria-valuemin="0" aria-valuemax="100"><span></span></div>
+            </div>
+            <div class="composer-buttons">
+              <button type="button" class="btn ghost" id="save-btn">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5V4Z"/><path d="M8 4v5h7V4"/><path d="M8 20v-6h8v6"/></svg>
+                <span id="save-btn-label">Save draft</span>
+              </button>
+              <button type="button" class="btn primary" id="schedule-btn">
+                <span id="schedule-btn-label">Schedule post</span>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15"/><path d="m13 6 6 6-6 6"/></svg>
+              </button>
+            </div>
+            <p class="composer-note">At the time you pick, CueFrame opens TikTok in Chrome and posts this to <strong>your connected TikTok account</strong>. Keep CueFrame — and this PC — awake until it shows <strong>Posted</strong>.</p>
+          </div>
+        </form>
+      </section>
+
+      <!-- ───────────────────────── Queue ───────────────────────── -->
+      <aside class="panel queue" aria-labelledby="queue-title">
+        <header class="panel-head">
+          <div>
+            <p class="eyebrow">Queue</p>
+            <h2 id="queue-title">The pipeline</h2>
+          </div>
+          <span class="live-chip" id="live-chip"><span class="live-dot" aria-hidden="true"></span><span id="live-label">Connecting…</span></span>
+        </header>
+
+        <div class="tabs" role="group" aria-label="Filter posts">
+          <button type="button" class="tab" data-filter="all" aria-pressed="true">All <span class="tab-count" data-count="all">0</span></button>
+          <button type="button" class="tab" data-filter="drafts" aria-pressed="false">Drafts <span class="tab-count" data-count="drafts">0</span></button>
+          <button type="button" class="tab" data-filter="scheduled" aria-pressed="false">Scheduled <span class="tab-count" data-count="scheduled">0</span></button>
+          <button type="button" class="tab" data-filter="review" aria-pressed="false">Review <span class="tab-count" data-count="review">0</span></button>
+          <button type="button" class="tab" data-filter="published" aria-pressed="false">Published <span class="tab-count" data-count="published">0</span></button>
+        </div>
+
+        <div class="queue-list" id="queue-list">
+          <div class="queue-loading" role="status">
+            <span class="spinner" aria-hidden="true"></span>
+            <span>Checking the queue…</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-foot">
+    <p>CueFrame runs only on this PC. Its own Chrome profile holds your TikTok sign-in; videos go from here straight to TikTok.</p>
+    <p class="foot-links">
+      <a id="profile-link" href="https://www.tiktok.com/" target="_blank" rel="noopener noreferrer">TikTok</a>
+      <span aria-hidden="true">·</span>
+      <span>Keep CueFrame open until posts show Posted.</span>
+    </p>
+  </footer>
+
+  <!-- ───────────────────────── TikTok connection dialog ───────────────────────── -->
+  <dialog class="modal" id="tiktok-dialog" aria-labelledby="tiktok-dialog-title">
+    <div class="modal-card">
+      <header class="modal-head">
+        <div>
+          <p class="eyebrow">Connection</p>
+          <h2 id="tiktok-dialog-title">TikTok account</h2>
+        </div>
+        <button type="button" class="icon-btn" data-close aria-label="Close dialog">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+
+      <p class="modal-lede">CueFrame posts to the TikTok account you connect. It signs in through its own Chrome profile on this PC — not your everyday Chrome — and you can reset that profile at any time.</p>
+
+      <div class="tiktok-card">
+        <span class="channel-icon platform-tiktok" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M16.6 3c.3 2.1 1.5 3.6 3.9 3.8v3c-1.5.1-2.9-.3-4.3-1.2v5.1c0 4.5-3.7 7.9-8 6.9-2.4-.6-4-2.8-4.1-5.4-.1-3.2 2.4-5.8 5.4-6.1.4 0 .9 0 1.3.1v3.3c-.4-.1-.8-.2-1.2-.2-1.5 0-2.7 1.2-2.7 2.8 0 1.5 1.2 2.7 2.7 2.7s2.7-1.2 2.7-2.7V3h4.3Z"/></svg>
+        </span>
+        <div class="tiktok-card-copy">
+          <p class="tiktok-card-handle" id="tiktok-dialog-handle">Not connected</p>
+          <p class="tiktok-card-status" id="tiktok-dialog-status">Not connected</p>
+        </div>
+      </div>
+      <p class="hint" id="tiktok-dialog-message"></p>
+
+      <ol class="setup-steps">
+        <li>
+          <span class="setup-num">1</span>
+          <div>
+            <strong>Connect once.</strong>
+            <p>Click <em>Connect TikTok</em>. A Chrome window opens on TikTok's login page. Sign in with the account you want to post from; CueFrame detects it automatically and closes the window.</p>
+          </div>
+        </li>
+        <li>
+          <span class="setup-num">2</span>
+          <div>
+            <strong>Keep that sign-in in CueFrame's profile.</strong>
+            <p>The session stays in CueFrame's own Chrome profile on this PC. You do not need your everyday Chrome open, and you can reset the profile at any time.</p>
+          </div>
+        </li>
+        <li>
+          <span class="setup-num">3</span>
+          <div>
+            <strong>Be on when a post is due.</strong>
+            <p>CueFrame opens Chrome headless at the scheduled moment, uploads the video, writes the caption and posts it. Keep CueFrame and this PC awake until it shows <em>Posted</em>.</p>
+          </div>
+        </li>
+      </ol>
+
+      <div class="modal-actions">
+        <button type="button" class="btn danger small push-left" id="tiktok-reset-btn">Reset browser profile</button>
+        <button type="button" class="btn ghost" id="tiktok-check-btn">Check connection</button>
+        <button type="button" class="btn primary" id="tiktok-login-btn">Connect TikTok</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ───────────────────────── Confirm dialog ───────────────────────── -->
+  <dialog class="modal modal-narrow" id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <div class="modal-card">
+      <h2 id="confirm-title"></h2>
+      <p class="modal-lede" id="confirm-message"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" id="confirm-cancel-btn"></button>
+        <button type="button" class="btn danger" id="confirm-ok-btn"></button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ───────────────────────── How it works dialog ───────────────────────── -->
+  <dialog class="modal" id="how-dialog" aria-labelledby="how-title">
+    <div class="modal-card">
+      <header class="modal-head">
+        <div>
+          <p class="eyebrow">The short version</p>
+          <h2 id="how-title">How CueFrame works</h2>
+        </div>
+        <button type="button" class="icon-btn" data-close aria-label="Close dialog">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+
+      <ol class="how-list">
+        <li>
+          <span class="how-num">01</span>
+          <div><h3>Upload your video</h3><p>Drop in an MP4, MOV, M4V, WebM or AVI up to 1 GB. CueFrame checks it locally with FFmpeg and keeps a preview. The file stays on this PC until you schedule it.</p></div>
+        </li>
+        <li>
+          <span class="how-num">02</span>
+          <div><h3>Write it and cue it</h3><p>Add the caption, choose who can see the post and pick the date and time you want it live — in your own timezone.</p></div>
+        </li>
+        <li>
+          <span class="how-num">03</span>
+          <div><h3>CueFrame posts it through Chrome</h3><p>At the scheduled moment CueFrame opens TikTok Studio in its own Chrome profile, uploads the video, writes the caption, sets the audience and presses Post on <strong>your connected TikTok account</strong>.</p></div>
+        </li>
+        <li>
+          <span class="how-num">04</span>
+          <div><h3>You get the link</h3><p>CueFrame confirms the post in TikTok Studio and saves the video link on the card. TikTok may show the post as “under review” before it is public.</p></div>
+        </li>
+      </ol>
+
+      <div class="how-note">
+        <strong>Keep CueFrame and this PC awake until a post shows “Posted”.</strong>
+        <p>Posting happens right here on this PC. If the scheduled time passes while CueFrame is closed or asleep, the post is marked <em>Missed</em>: open it, pick a new time and schedule again.</p>
+      </div>
+
+      <h3 class="how-sub">What the statuses mean</h3>
+      <dl class="glossary">
+        <div><dt>Draft</dt><dd>Saved on this PC only. Nothing has been sent to TikTok.</dd></div>
+        <div><dt>Scheduled</dt><dd>Waiting for its time. CueFrame must be open and the PC awake when it arrives.</dd></div>
+        <div><dt>Publishing</dt><dd>CueFrame is uploading and posting through Chrome. Leave it running.</dd></div>
+        <div><dt>Published</dt><dd>TikTok accepted the post. Open the link to see it (it may initially be under review).</dd></div>
+        <div><dt>Failed</dt><dd>Nothing was posted. The reason is shown; edit and retry.</dd></div>
+        <div><dt>Missed</dt><dd>The time passed while CueFrame could not post. Pick a new time and try again.</dd></div>
+        <div><dt>Needs review</dt><dd>CueFrame clicked Post but could not confirm the result. Check your TikTok profile: mark as posted, return to draft, or remove.</dd></div>
+      </dl>
+
+      <div class="modal-actions">
+        <button type="button" class="btn primary" data-close>Got it</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <noscript>
+    <div class="noscript-note">CueFrame needs JavaScript to run. Enable it for this local page and reload.</div>
+  </noscript>
+
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</body>
+</html>

@@ -1,0 +1,835 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0c0d0f">
+  <title>CueFrame</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0c0d0f;
+      --card: #15171a;
+      --field: #0f1114;
+      --line: rgba(255, 255, 255, 0.09);
+      --line-strong: rgba(255, 255, 255, 0.17);
+      --text: #f4f1ec;
+      --muted: #a9a59e;
+      --faint: #7d7a74;
+      --accent: #ff6a3d;
+      --accent-ink: #1c0c06;
+      --accent-soft: rgba(255, 106, 61, 0.13);
+      --ok: #8ee0a9;
+      --danger: #ff8e7c;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    [hidden] { display: none !important; }
+    html { background: var(--bg); }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(85% 42% at 10% 0%, rgba(255, 106, 61, 0.17), transparent 70%),
+        radial-gradient(55% 30% at 100% 2%, rgba(86, 127, 255, 0.08), transparent 70%),
+        var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    button, input, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { opacity: 0.55; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .app { width: 100%; max-width: 640px; margin: 0 auto; padding: 16px 16px 34px; padding-left: calc(16px + env(safe-area-inset-left)); padding-right: calc(16px + env(safe-area-inset-right)); }
+
+    /* Header */
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 2px 2px; }
+    .brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 800; font-size: 1.05rem; letter-spacing: -0.01em; }
+    .brand svg { flex: none; border-radius: 8px; }
+    .tag { border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; color: var(--muted); font-size: 0.59rem; font-weight: 750; letter-spacing: 0.14em; }
+    .onphone { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 0.7rem; }
+    .onphone i { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px rgba(142, 224, 169, 0.12); }
+
+    /* Hero */
+    .hero { padding: 34px 2px 24px; }
+    .eyebrow { display: flex; align-items: center; gap: 9px; margin: 0 0 16px; color: #f3b49e; font-size: 0.67rem; font-weight: 750; letter-spacing: 0.15em; text-transform: uppercase; }
+    .eyebrow::before { content: ""; width: 18px; height: 2px; border-radius: 2px; background: var(--accent); }
+    h1 { margin: 0; font-size: clamp(2.6rem, 12vw, 3.4rem); line-height: 0.96; letter-spacing: -0.05em; font-weight: 800; color: #fbf9f5; }
+    h1 .dot { color: var(--accent); }
+    .lede { margin: 18px 0 0; color: #c9c5be; font-size: 1rem; line-height: 1.55; }
+    .lede strong { color: var(--text); font-weight: 650; }
+
+    .banner { display: flex; align-items: center; gap: 12px; margin-top: 18px; padding: 13px 14px; border: 1px solid rgba(255, 106, 61, 0.28); border-radius: 15px; background: rgba(255, 106, 61, 0.08); }
+    .banner .warn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 9px; background: rgba(255, 106, 61, 0.18); color: #ffb39b; font-weight: 800; font-size: 0.85rem; }
+    .banner-copy { flex: 1; min-width: 0; }
+    .banner-copy strong { display: block; font-size: 0.82rem; font-weight: 650; line-height: 1.35; }
+    .banner-copy span { display: block; color: var(--muted); font-size: 0.76rem; line-height: 1.4; margin-top: 2px; }
+    .banner .btn-mini { flex: none; }
+
+    /* Cards and shared controls */
+    .card { background: linear-gradient(180deg, #17191c, #131518); border: 1px solid var(--line); border-radius: 22px; padding: 20px 17px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.26); }
+    .kicker { margin: 0 0 5px; color: #f3b49e; font-size: 0.61rem; font-weight: 750; letter-spacing: 0.16em; text-transform: uppercase; }
+    h2 { margin: 0; font-size: 1.55rem; line-height: 1.1; letter-spacing: -0.03em; font-weight: 780; }
+    .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 20px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid transparent; border-radius: 12px; padding: 12px 16px; font-weight: 700; line-height: 1.2; text-decoration: none; }
+    .btn-primary { background: var(--accent); color: var(--accent-ink); box-shadow: 0 10px 28px rgba(255, 106, 61, 0.2); }
+    .btn-primary:active { filter: brightness(0.94); }
+    .btn-ghost { background: rgba(255, 255, 255, 0.045); color: var(--text); border-color: var(--line-strong); }
+    .btn-ghost:active { background: rgba(255, 255, 255, 0.09); }
+    .btn-mini { padding: 7px 12px; border-radius: 10px; font-size: 0.76rem; font-weight: 700; background: var(--accent); color: var(--accent-ink); }
+    .btn-sm { padding: 7px 12px; border-radius: 10px; font-size: 0.76rem; }
+
+    .step { display: flex; align-items: center; gap: 9px; margin: 22px 0 9px; color: var(--muted); font-size: 0.62rem; font-weight: 750; letter-spacing: 0.16em; text-transform: uppercase; }
+    .step:first-of-type { margin-top: 0; }
+    .step .num { display: inline-flex; align-items: center; justify-content: center; width: 23px; height: 23px; border-radius: 7px; background: var(--accent-soft); border: 1px solid rgba(255, 106, 61, 0.22); color: #ffad8f; font-size: 0.58rem; font-weight: 750; letter-spacing: 0; }
+
+    .dropzone { display: flex; align-items: center; gap: 13px; width: 100%; padding: 15px 14px; text-align: left; background: rgba(255, 255, 255, 0.025); border: 1px dashed rgba(255, 255, 255, 0.2); border-radius: 15px; color: var(--text); }
+    .dropzone:active { background: rgba(255, 255, 255, 0.055); }
+    .dropzone .plus { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: var(--accent-soft); color: #ff9a76; font-size: 1.45rem; font-weight: 400; line-height: 1; }
+    .dropzone strong { display: block; font-size: 0.91rem; font-weight: 650; }
+    .dropzone small { display: block; margin-top: 2px; color: var(--faint); font-size: 0.72rem; }
+    .dropzone.loading .plus { font-size: 0; }
+    .dropzone.loading .plus::after { content: ""; width: 16px; height: 16px; border: 2px solid rgba(255, 255, 255, 0.25); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .video-card { display: flex; align-items: center; gap: 12px; padding: 12px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--line); border-radius: 15px; }
+    .thumb { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 54px; height: 62px; border-radius: 10px; background: linear-gradient(140deg, #ff7a45, #b8325e 55%, #2f4fbf); color: #fff; }
+    .thumb svg { filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35)); }
+    .video-info { flex: 1; min-width: 0; }
+    .video-info strong { display: block; font-size: 0.86rem; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .video-info span { display: block; color: var(--faint); font-size: 0.72rem; margin-top: 3px; }
+    .linkbtn { border: 0; background: none; color: #ffad8f; font-size: 0.76rem; font-weight: 650; padding: 7px 2px 7px 8px; flex: none; }
+
+    textarea {
+      display: block; width: 100%; min-height: 104px; padding: 12px 13px; resize: vertical;
+      color: var(--text); background: var(--field); border: 1px solid var(--line-strong); border-radius: 13px;
+      line-height: 1.5; font-size: 0.92rem;
+    }
+    textarea::placeholder { color: #6f6c67; }
+    .under-field { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; color: var(--faint); font-size: 0.7rem; }
+    .hint { margin: 8px 0 0; color: var(--faint); font-size: 0.73rem; line-height: 1.5; }
+
+    .date-field { display: block; width: 100%; min-height: 49px; padding: 11px 12px; color: var(--text); background: var(--field); border: 1px solid var(--line-strong); border-radius: 13px; font-size: 0.9rem; color-scheme: dark; }
+    .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+    .chip-btn { padding: 7px 10px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); border-radius: 999px; color: #c4c0b9; font-size: 0.72rem; font-weight: 600; }
+    .chip-btn:active { background: rgba(255, 106, 61, 0.15); border-color: rgba(255, 106, 61, 0.3); color: #ffc2ae; }
+
+    .error { margin-top: 15px; padding: 11px 12px; border-radius: 11px; border: 1px solid rgba(255, 142, 124, 0.3); background: rgba(255, 142, 124, 0.09); color: #ffc7bd; font-size: 0.82rem; line-height: 1.45; }
+    .actions { display: grid; gap: 9px; margin-top: 18px; }
+    .actions .btn { width: 100%; padding: 14px 16px; font-size: 0.94rem; }
+    .footnote { margin: 14px 2px 0; color: var(--faint); font-size: 0.73rem; line-height: 1.55; }
+    .footnote strong { color: #d3cfc8; font-weight: 600; }
+    .editing-hint { margin-top: 7px; color: #e7be94; font-size: 0.73rem; line-height: 1.5; }
+
+    /* Queue */
+    .queue { margin-top: 30px; }
+    .queue-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; padding: 0 2px; }
+    .queue-head .kicker { margin-bottom: 5px; }
+    .onphone-pill { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 5px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 0.65rem; white-space: nowrap; }
+    .onphone-pill i { width: 5px; height: 5px; border-radius: 50%; background: var(--ok); }
+    .tabs { display: flex; gap: 16px; margin: 17px 0 4px; padding: 0 2px; overflow-x: auto; border-bottom: 1px solid var(--line); scrollbar-width: none; }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab { flex: none; position: relative; padding: 9px 0 11px; border: 0; background: none; color: var(--muted); font-size: 0.78rem; font-weight: 600; white-space: nowrap; }
+    .tab .tab-count { margin-left: 4px; color: var(--faint); font-size: 0.66rem; font-variant-numeric: tabular-nums; }
+    .tab.selected { color: var(--text); }
+    .tab.selected::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--accent); border-radius: 2px; }
+    .queue-list { display: grid; gap: 10px; margin-top: 13px; }
+
+    .post { padding: 14px 14px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 17px; }
+    .post.state-due { border-color: rgba(255, 106, 61, 0.4); background: linear-gradient(180deg, #1b1715, #15171a); }
+    .post.state-sent { opacity: 0.87; }
+    .post-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .state-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.055); color: #cfcac3; font-size: 0.63rem; font-weight: 700; letter-spacing: 0.04em; white-space: nowrap; }
+    .state-chip::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: 0.85; }
+    .state-draft .state-chip { color: #b7b3ac; }
+    .state-scheduled .state-chip { color: #ffb39b; background: rgba(255, 106, 61, 0.11); }
+    .state-due .state-chip { color: var(--accent-ink); background: var(--accent); }
+    .state-due .state-chip::before { background: var(--accent-ink); }
+    .state-sent .state-chip { color: var(--ok); background: rgba(142, 224, 169, 0.09); }
+    .state-missed .state-chip { color: #ffd28a; background: rgba(255, 210, 138, 0.09); }
+    .when { color: var(--faint); font-size: 0.68rem; font-variant-numeric: tabular-nums; text-align: right; }
+    .post-caption { margin: 9px 0 0; color: #ece8e2; font-size: 0.88rem; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .post-caption.no-caption { color: var(--faint); font-style: italic; }
+    .post-meta { display: flex; flex-wrap: wrap; gap: 3px 8px; margin-top: 7px; color: var(--faint); font-size: 0.69rem; }
+    .post-meta .file { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .post-note { margin: 9px 0 0; color: var(--muted); font-size: 0.72rem; line-height: 1.45; }
+    .post-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; }
+    .act { padding: 6px 10px; border-radius: 9px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.035); color: #d8d4cd; font-size: 0.72rem; font-weight: 600; }
+    .act:active { background: rgba(255, 255, 255, 0.09); }
+    .act.strong { color: #ffc2ae; border-color: rgba(255, 106, 61, 0.3); background: rgba(255, 106, 61, 0.09); }
+    .act.danger { color: #ffb3a6; }
+
+    .empty { padding: 28px 18px; text-align: center; border: 1px dashed var(--line-strong); border-radius: 16px; color: var(--muted); font-size: 0.84rem; }
+    .empty strong { display: block; color: var(--text); font-weight: 650; margin-bottom: 4px; }
+
+    .footer { margin-top: 30px; padding: 0 3px; color: var(--faint); font-size: 0.7rem; line-height: 1.6; text-align: center; }
+
+    /* Confirm dialog + toast */
+    .overlay { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0, 0, 0, 0.66); }
+    .dialog { width: 100%; max-width: 360px; padding: 20px; background: #1b1d21; border: 1px solid var(--line-strong); border-radius: 18px; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5); }
+    .dialog h3 { margin: 0; font-size: 1.02rem; font-weight: 700; letter-spacing: -0.01em; }
+    .dialog p { margin: 8px 0 0; color: var(--muted); font-size: 0.84rem; line-height: 1.55; }
+    .dialog .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+    .dialog .btn { padding: 9px 13px; font-size: 0.8rem; }
+    .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 30; width: max-content; max-width: calc(100vw - 32px); padding: 10px 14px; background: #eeeae3; color: #18120e; border-radius: 12px; box-shadow: 0 12px 34px rgba(0, 0, 0, 0.4); font-size: 0.8rem; font-weight: 600; text-align: center; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#ff6a3d"/><path d="M12.3 8.6v14.8L24.4 16 12.3 8.6Z" fill="#140b07"/></svg>
+      <span>CueFrame</span><span class="tag">ANDROID</span>
+    </div>
+    <span class="onphone"><i aria-hidden="true"></i>On this phone</span>
+  </header>
+
+  <section class="hero">
+    <p class="eyebrow">Schedule TikTok from your phone</p>
+    <h1>Post on cue<span class="dot">.</span></h1>
+    <p class="lede">Pick a video, write the caption, choose a time. <strong>CueFrame cues you</strong> and opens TikTok with the video and caption ready for your final tap.</p>
+    <div class="banner" id="banner" hidden>
+      <span class="warn" aria-hidden="true">!</span>
+      <div class="banner-copy"><strong id="banner-title"></strong><span id="banner-text"></span></div>
+      <button type="button" class="btn btn-mini" id="banner-btn">Allow</button>
+    </div>
+  </section>
+
+  <section class="card" id="composer" aria-label="Composer">
+    <div class="card-head">
+      <div><p class="kicker">Compose</p><h2 id="composer-title">New post</h2><p class="editing-hint" id="editing-hint" hidden>Saving returns this entry to Drafts.</p></div>
+      <button type="button" class="btn btn-ghost btn-sm" id="new-btn" hidden>New post</button>
+    </div>
+
+    <div class="step"><span class="num">01</span><span>Video</span></div>
+    <button type="button" class="dropzone" id="pick-btn" aria-label="Choose a video">
+      <span class="plus" aria-hidden="true">+</span>
+      <span><strong id="pick-title">Choose a video</strong><small id="pick-sub">MP4, MOV, WebM, AVI · up to 1 GB</small></span>
+    </button>
+    <div class="video-card" id="video-card" hidden>
+      <span class="thumb" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.2v13.6L19.3 12 8 5.2z"/></svg></span>
+      <div class="video-info"><strong id="video-name"></strong><span id="video-meta"></span></div>
+      <button type="button" class="linkbtn" id="replace-btn">Replace</button>
+    </div>
+
+    <div class="step"><span class="num">02</span><span>Caption</span></div>
+    <textarea id="caption" maxlength="4000" placeholder="Write your TikTok caption…" aria-label="Caption"></textarea>
+    <div class="under-field"><span class="hint" style="margin:0">Set the caption, then finish in TikTok.</span><span><span id="count">0</span> / 4,000</span></div>
+    <p class="hint">Audience, sounds and other TikTok options are chosen in TikTok just before you post.</p>
+
+    <div class="step"><span class="num">03</span><span>Timing</span></div>
+    <input class="date-field" id="due" type="datetime-local" aria-label="Post time">
+    <div class="chips" aria-label="Quick times">
+      <button type="button" class="chip-btn" data-preset="1h">+1 hour</button>
+      <button type="button" class="chip-btn" data-preset="3h">+3 hours</button>
+      <button type="button" class="chip-btn" data-preset="tomorrow9">Tomorrow, 9 AM</button>
+      <button type="button" class="chip-btn" data-preset="tomorrow19">Tomorrow, 7 PM</button>
+    </div>
+    <p class="hint" id="due-hint"></p>
+
+    <div class="error" id="error" role="alert" hidden></div>
+
+    <div class="actions">
+      <button type="button" class="btn btn-primary" id="schedule-btn">Schedule post →</button>
+      <button type="button" class="btn btn-ghost" id="save-btn">Save draft</button>
+    </div>
+    <p class="footnote">At the due time CueFrame raises a notification and opens TikTok with your video and caption ready. <strong>You tap Post in TikTok to publish.</strong> Keep TikTok installed and notifications allowed.</p>
+  </section>
+
+  <section class="queue" id="queue" aria-label="Queue">
+    <div class="queue-head">
+      <div><p class="kicker">Queue</p><h2>The pipeline</h2></div>
+      <span class="onphone-pill"><i aria-hidden="true"></i>Local</span>
+    </div>
+    <div class="tabs" id="tabs" role="tablist" aria-label="Filter queue">
+      <button type="button" class="tab selected" data-filter="all" role="tab">All <span class="tab-count" data-count="all">0</span></button>
+      <button type="button" class="tab" data-filter="draft" role="tab">Drafts <span class="tab-count" data-count="draft">0</span></button>
+      <button type="button" class="tab" data-filter="scheduled" role="tab">Scheduled <span class="tab-count" data-count="scheduled">0</span></button>
+      <button type="button" class="tab" data-filter="sent" role="tab">Sent <span class="tab-count" data-count="sent">0</span></button>
+    </div>
+    <div class="queue-list" id="queue-list"></div>
+  </section>
+
+  <footer class="footer">
+    CueFrame runs on this phone. No account, no cloud queue, no network permission.<br>
+    Your video and caption are handed to TikTok only when you tap Open TikTok.
+  </footer>
+</div>
+
+<div class="overlay" id="dialog-overlay" hidden>
+  <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dialog-title" aria-describedby="dialog-message">
+    <h3 id="dialog-title"></h3>
+    <p id="dialog-message"></p>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-ghost" id="dialog-cancel">Keep it</button>
+      <button type="button" class="btn btn-primary" id="dialog-ok">OK</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+(function () {
+  'use strict';
+
+  const byId = (id) => document.getElementById(id);
+  const els = {
+    banner: byId('banner'), bannerTitle: byId('banner-title'), bannerText: byId('banner-text'), bannerBtn: byId('banner-btn'),
+    composerTitle: byId('composer-title'), editingHint: byId('editing-hint'), newBtn: byId('new-btn'),
+    pickBtn: byId('pick-btn'), pickTitle: byId('pick-title'), pickSub: byId('pick-sub'),
+    videoCard: byId('video-card'), videoName: byId('video-name'), videoMeta: byId('video-meta'), replaceBtn: byId('replace-btn'),
+    caption: byId('caption'), count: byId('count'), due: byId('due'), dueHint: byId('due-hint'),
+    error: byId('error'), scheduleBtn: byId('schedule-btn'), saveBtn: byId('save-btn'),
+    tabs: byId('tabs'), queueList: byId('queue-list'),
+    dialog: byId('dialog-overlay'), dialogTitle: byId('dialog-title'), dialogMessage: byId('dialog-message'),
+    dialogOk: byId('dialog-ok'), dialogCancel: byId('dialog-cancel'),
+    toast: byId('toast')
+  };
+
+  const state = {
+    posts: [],
+    filter: 'all',
+    editingId: null,
+    video: null,
+    picking: false,
+    notificationsAllowed: true,
+    exactAlarmsAllowed: true,
+    tiktokInstalled: true
+  };
+
+  const STATE_LABELS = {
+    draft: 'Draft', scheduled: 'Scheduled', due: 'Ready to post', sent: 'Opened in TikTok', missed: 'Missed'
+  };
+
+  function native() { return window.CueNative || null; }
+  function esc(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function toLocalInput(ms) {
+    const d = new Date(ms);
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+  function defaultDueMs() {
+    return Math.ceil((Date.now() + 3600000) / 300000) * 300000;
+  }
+  function formatDuration(ms) {
+    if (!ms || ms < 0) return '';
+    const total = Math.round(ms / 1000);
+    const m = Math.floor(total / 60), s = total % 60;
+    return `${m}:${pad(s)}`;
+  }
+  function formatBytes(bytes) {
+    if (!bytes || bytes < 0) return '';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1048576) return `${(bytes / 1024).toFixed(0)} KB`;
+    return `${(bytes / 1048576).toFixed(bytes < 10485760 ? 1 : 0)} MB`;
+  }
+  function formatWhen(ms) {
+    if (!ms) return '';
+    const d = new Date(ms), now = new Date();
+    const time = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    if (d.toDateString() === now.toDateString()) return time;
+    const tomorrow = new Date(now.getTime() + 86400000);
+    if (d.toDateString() === tomorrow.toDateString()) return `Tomorrow, ${time}`;
+    return `${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}, ${time}`;
+  }
+  function relative(ms) {
+    const delta = ms - Date.now();
+    if (delta <= 0) return 'now';
+    const mins = Math.ceil(delta / 60000);
+    if (mins < 60) return `in ${mins} min`;
+    const hours = Math.floor(mins / 60), rem = mins % 60;
+    if (hours < 24) return rem ? `in ${hours}h ${rem}m` : `in ${hours}h`;
+    const days = Math.round(hours / 24);
+    return `in ${days} day${days === 1 ? '' : 's'}`;
+  }
+  function pastAgo(ms) {
+    const delta = Date.now() - ms;
+    if (delta < 60000) return 'just now';
+    const mins = Math.floor(delta / 60000);
+    if (mins < 60) return `${mins} min ago`;
+    const hours = Math.floor(mins / 60);
+    if (hours < 24) return `${hours}h ago`;
+    return `${Math.floor(hours / 24)}d ago`;
+  }
+
+  let toastTimer = 0;
+  function toast(message, ms) {
+    window.clearTimeout(toastTimer);
+    els.toast.textContent = message;
+    els.toast.hidden = false;
+    toastTimer = window.setTimeout(() => { els.toast.hidden = true; }, ms || 3600);
+  }
+  function showError(message) {
+    els.error.textContent = message;
+    els.error.hidden = false;
+    try { els.error.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+  }
+  function hideError() { els.error.hidden = true; els.error.textContent = ''; }
+
+  function askDialog(options) {
+    return new Promise((resolve) => {
+      els.dialogTitle.textContent = options.title;
+      els.dialogMessage.textContent = options.message;
+      els.dialogOk.textContent = options.okLabel || 'OK';
+      els.dialogCancel.textContent = options.cancelLabel || 'Keep it';
+      els.dialogOk.className = 'btn ' + (options.danger ? 'btn-primary' : 'btn-primary');
+      els.dialog.hidden = false;
+      const finish = (value) => {
+        els.dialog.hidden = true;
+        els.dialogOk.onclick = null;
+        els.dialogCancel.onclick = null;
+        els.dialog.onclick = null;
+        resolve(value);
+      };
+      els.dialogOk.onclick = () => finish(true);
+      els.dialogCancel.onclick = () => finish(false);
+      els.dialog.onclick = (event) => { if (event.target === els.dialog) finish(false); };
+    });
+  }
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !els.dialog.hidden) els.dialogCancel.click();
+  });
+
+  let lastNativeState = null;
+  function refreshFromNative() {
+    if (!native()) return;
+    try {
+      const rawString = native().getState();
+      if (rawString === lastNativeState) return;
+      lastNativeState = rawString;
+      const raw = JSON.parse(rawString);
+      state.posts = Array.isArray(raw.posts) ? raw.posts : [];
+      state.notificationsAllowed = !!raw.notificationsAllowed;
+      state.exactAlarmsAllowed = !!raw.exactAlarmsAllowed;
+      state.tiktokInstalled = !!raw.tiktokInstalled;
+    } catch (e) {
+      document.getElementById('queue-list').innerHTML = '<div class="empty">CueFrame could not read its local queue.</div>';
+      return;
+    }
+    render();
+  }
+
+  function setDefaultDue() {
+    els.due.value = toLocalInput(defaultDueMs());
+    els.due.min = toLocalInput(Date.now() + 120000);
+    renderDueHint();
+  }
+
+  function renderDueHint() {
+    if (!els.due.value) { els.dueHint.textContent = 'Choose when CueFrame should cue you.'; return; }
+    const ms = new Date(els.due.value).getTime();
+    if (isNaN(ms)) { els.dueHint.textContent = ''; return; }
+    els.dueHint.textContent = ms < Date.now() + 120000
+      ? 'Pick a time at least two minutes from now.'
+      : `Cue at ${formatWhen(ms)} · ${relative(ms)}`;
+  }
+
+  function renderSteps() {
+    const editing = !!state.editingId;
+    els.composerTitle.textContent = editing ? 'Edit post' : 'New post';
+    els.newBtn.hidden = !editing;
+    els.editingHint.hidden = !editing;
+  }
+
+  function renderVideo() {
+    const picking = state.picking;
+    els.pickBtn.disabled = picking;
+    els.pickBtn.classList.toggle('loading', picking);
+    els.pickTitle.textContent = picking ? 'Preparing video…' : 'Choose a video';
+    els.pickSub.textContent = picking ? 'Copying it into CueFrame' : 'MP4, MOV, WebM, AVI · up to 1 GB';
+    if (state.video) {
+      els.pickBtn.hidden = true;
+      els.videoCard.hidden = false;
+      els.videoName.textContent = state.video.videoName || 'video';
+      const parts = [formatDuration(state.video.durationMs), formatBytes(state.video.videoSize)].filter(Boolean);
+      els.videoMeta.textContent = parts.join(' · ') || 'Video ready';
+      els.replaceBtn.disabled = picking;
+      els.replaceBtn.textContent = picking ? 'Preparing…' : 'Replace';
+    } else {
+      els.pickBtn.hidden = false;
+      els.videoCard.hidden = true;
+    }
+  }
+
+  function renderCount() {
+    els.count.textContent = els.caption.value.length.toLocaleString('en-US');
+  }
+
+  function renderBanner() {
+    let mode = null;
+    if (!state.notificationsAllowed) mode = 'notifications';
+    else if (!state.exactAlarmsAllowed) mode = 'exact';
+    if (!mode) { els.banner.hidden = true; return; }
+    els.banner.hidden = false;
+    if (mode === 'notifications') {
+      els.bannerTitle.textContent = 'Notifications are off';
+      els.bannerText.textContent = "Allow them so CueFrame can cue you at the post's due time.";
+      els.bannerBtn.textContent = 'Allow';
+    } else {
+      els.bannerTitle.textContent = 'Exact timing is off';
+      els.bannerText.textContent = "Allow 'Alarms & reminders' for minute-accurate cues. Without it Android may run a little late.";
+      els.bannerBtn.textContent = 'Enable';
+    }
+    els.bannerBtn.dataset.mode = mode;
+  }
+  els.bannerBtn.addEventListener('click', () => {
+    const n = native();
+    if (!n) return;
+    if (els.bannerBtn.dataset.mode === 'notifications') n.requestNotifications();
+    else n.openExactAlarmSettings();
+  });
+
+  function groupForFilter(post, filter) {
+    if (filter === 'all') return true;
+    if (filter === 'draft') return post.state === 'draft';
+    if (filter === 'scheduled') return post.state === 'scheduled' || post.state === 'due' || post.state === 'missed';
+    if (filter === 'sent') return post.state === 'sent';
+    return true;
+  }
+
+  function counts() {
+    return {
+      all: state.posts.length,
+      draft: state.posts.filter(p => p.state === 'draft').length,
+      scheduled: state.posts.filter(p => p.state === 'scheduled' || p.state === 'due' || p.state === 'missed').length,
+      sent: state.posts.filter(p => p.state === 'sent').length
+    };
+  }
+
+  function renderTabs() {
+    const c = counts();
+    els.tabs.querySelectorAll('.tab').forEach((tab) => {
+      const filter = tab.dataset.filter;
+      tab.classList.toggle('selected', filter === state.filter);
+      tab.setAttribute('aria-selected', filter === state.filter ? 'true' : 'false');
+      const countEl = tab.querySelector('.tab-count');
+      if (countEl) countEl.textContent = c[filter];
+    });
+  }
+
+  function actionsFor(post) {
+    const id = esc(post.id);
+    const a = (action, label, cls) => `<button type="button" class="act ${cls || ''}" data-action="${action}" data-id="${id}">${label}</button>`;
+    if (post.state === 'draft') return a('edit', 'Edit') + a('send', 'Open TikTok now', 'strong') + a('delete', 'Delete', 'danger');
+    if (post.state === 'scheduled') return a('edit', 'Edit') + a('send', 'Open TikTok now', 'strong') + a('cancel', 'Cancel');
+    if (post.state === 'due') return a('send', 'Open TikTok', 'strong') + a('snooze', 'Snooze 5 min') + a('edit', 'Edit') + a('delete', 'Remove', 'danger');
+    if (post.state === 'sent') return a('send', 'Open TikTok again', 'strong') + a('edit', 'Edit') + a('delete', 'Remove', 'danger');
+    if (post.state === 'missed') return a('send', 'Open TikTok', 'strong') + a('edit', 'Edit') + a('delete', 'Remove', 'danger');
+    return a('edit', 'Edit') + a('delete', 'Remove', 'danger');
+  }
+
+  function noteFor(post) {
+    if (post.state === 'due') return 'Tap Open TikTok, then tap Post in TikTok to publish.';
+    if (post.state === 'sent') return "CueFrame can't confirm whether you tapped Post. Check TikTok before opening it again.";
+    if (post.state === 'missed') return 'Nothing was sent to TikTok. Open it now or edit to pick a new time.';
+    return '';
+  }
+
+  function whenFor(post) {
+    const now = Date.now();
+    if (post.state === 'scheduled') return relative(post.dueAt) + ' · ' + formatWhen(post.dueAt);
+    if (post.state === 'due') return 'Due now · ' + formatWhen(post.dueAt);
+    if (post.state === 'sent') return 'Opened ' + pastAgo(post.sentAt || post.dueAt);
+    if (post.state === 'missed') return 'Missed · ' + formatWhen(post.dueAt);
+    if (post.dueAt > now) return 'For ' + formatWhen(post.dueAt);
+    return 'Saved ' + pastAgo(post.createdAt || now);
+  }
+
+  function cardHtml(post) {
+    const label = STATE_LABELS[post.state] || post.state;
+    const meta = [formatDuration(post.durationMs), formatBytes(post.videoSize)].filter(Boolean).join(' · ');
+    const caption = post.caption
+      ? `<p class="post-caption">${esc(post.caption)}</p>`
+      : '<p class="post-caption no-caption">No caption — you can add one in TikTok.</p>';
+    const note = noteFor(post);
+    return `<article class="post state-${esc(post.state)}" data-id="${esc(post.id)}">
+      <div class="post-head"><span class="state-chip">${esc(label)}</span><span class="when">${esc(whenFor(post))}</span></div>
+      ${caption}
+      <div class="post-meta"><span class="file">${esc(post.videoName || 'video')}</span>${meta ? `<span>${esc(meta)}</span>` : ''}</div>
+      ${note ? `<p class="post-note">${esc(note)}</p>` : ''}
+      <div class="post-actions">${actionsFor(post)}</div>
+    </article>`;
+  }
+
+  function sortForQueue(posts) {
+    const rank = { due: 0, scheduled: 1, draft: 2, missed: 3, sent: 4 };
+    return posts.slice().sort((a, b) => {
+      const ra = rank[a.state] == null ? 9 : rank[a.state];
+      const rb = rank[b.state] == null ? 9 : rank[b.state];
+      if (ra !== rb) return ra - rb;
+      if (a.state === 'scheduled' || a.state === 'due') return a.dueAt - b.dueAt;
+      if (a.state === 'missed') return b.dueAt - a.dueAt;
+      if (a.state === 'sent') return (b.sentAt || 0) - (a.sentAt || 0);
+      return (b.createdAt || 0) - (a.createdAt || 0);
+    });
+  }
+
+  function renderQueue() {
+    const list = sortForQueue(state.posts.filter(p => groupForFilter(p, state.filter)));
+    if (!list.length) {
+      const messages = {
+        all: ['Nothing queued yet', 'Pick a video above to save a draft or schedule your first post.'],
+        draft: ['No drafts', 'Saved drafts stay here on your phone until you schedule them.'],
+        scheduled: ['No scheduled posts', 'Nothing is waiting to cue you right now.'],
+        sent: ['Nothing sent yet', 'Posts you hand to TikTok appear here.']
+      };
+      const m = messages[state.filter] || messages.all;
+      els.queueList.innerHTML = `<div class="empty"><strong>${esc(m[0])}</strong>${esc(m[1])}</div>`;
+      return;
+    }
+    els.queueList.innerHTML = list.map(cardHtml).join('');
+  }
+
+  function render() {
+    renderSteps();
+    renderVideo();
+    renderCount();
+    renderBanner();
+    renderTabs();
+    renderQueue();
+    renderDueHint();
+  }
+
+  function clearComposer() {
+    state.editingId = null;
+    state.video = null;
+    state.picking = false;
+    els.caption.value = '';
+    hideError();
+    setDefaultDue();
+    render();
+  }
+
+  function loadPost(id) {
+    const post = state.posts.find(p => p.id === id);
+    if (!post) return;
+    state.editingId = post.id;
+    state.video = {
+      videoId: post.videoId, videoName: post.videoName, videoSize: post.videoSize,
+      durationMs: post.durationMs, mime: post.mime
+    };
+    els.caption.value = post.caption || '';
+    if (post.dueAt && post.dueAt > Date.now() + 120000) els.due.value = toLocalInput(post.dueAt);
+    else els.due.value = toLocalInput(defaultDueMs());
+    els.due.min = toLocalInput(Date.now() + 120000);
+    hideError();
+    render();
+    try { els.composerTitle.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {}
+  }
+
+  function payloadFor() {
+    const ms = els.due.value ? new Date(els.due.value).getTime() : 0;
+    return {
+      id: state.editingId || '',
+      caption: els.caption.value,
+      videoId: state.video ? state.video.videoId : '',
+      videoName: state.video ? state.video.videoName : '',
+      videoSize: state.video ? state.video.videoSize : 0,
+      durationMs: state.video ? state.video.durationMs : 0,
+      mime: state.video ? state.video.mime : 'video/mp4',
+      dueAt: isNaN(ms) ? 0 : ms
+    };
+  }
+
+  function callNativeJson(method, argument) {
+    const n = native();
+    if (!n) return { ok: false, error: 'CueFrame is not ready yet. Try again.' };
+    try {
+      return JSON.parse(argument === undefined ? n[method]() : n[method](argument));
+    } catch (e) {
+      return { ok: false, error: "CueFrame couldn't complete that action." };
+    }
+  }
+
+  function startPick() {
+    if (state.picking) return;
+    hideError();
+    state.picking = true;
+    renderVideo();
+    const n = native();
+    if (!n) { state.picking = false; renderVideo(); showError('CueFrame is not ready yet. Try again.'); return; }
+    try { n.pickVideo(); }
+    catch (e) { state.picking = false; renderVideo(); showError("Couldn't open the file picker."); }
+  }
+
+  function readStateAfterAction() { refreshFromNative(); }
+
+  async function handleQueueClick(event) {
+    const button = event.target.closest('button[data-action]');
+    if (!button) return;
+    const id = button.dataset.id;
+    const action = button.dataset.action;
+    const post = state.posts.find(p => p.id === id);
+    if (!post) return;
+
+    if (action === 'edit') { loadPost(id); return; }
+    if (action === 'send') {
+      const result = callNativeJson('sendNow', id);
+      if (!result.ok) { showError(result.error || "Couldn't open TikTok."); toast(result.error || "Couldn't open TikTok."); }
+      return;
+    }
+    if (action === 'snooze') {
+      const result = callNativeJson('snooze', id);
+      if (result.ok) { refreshFromNative(); toast('Snoozed 5 minutes. You will be cued again.'); }
+      else toast(result.error || "Couldn't snooze that post.");
+      return;
+    }
+    if (action === 'cancel') {
+      const yes = await askDialog({
+        title: 'Cancel this schedule?',
+        message: 'The post returns to Drafts. No alarm will ring, and nothing was sent to TikTok.',
+        okLabel: 'Cancel schedule', cancelLabel: 'Keep it'
+      });
+      if (!yes) return;
+      const result = callNativeJson('cancelSchedule', id);
+      if (result.ok) { refreshFromNative(); if (state.editingId === id) clearComposer(); toast('Moved to drafts.'); }
+      else toast(result.error || "Couldn't cancel that schedule.");
+      return;
+    }
+    if (action === 'delete') {
+      const yes = await askDialog({
+        title: 'Delete this entry?',
+        message: 'The local video copy is deleted too. This does not delete anything from TikTok.',
+        okLabel: 'Delete', cancelLabel: 'Keep it'
+      });
+      if (!yes) return;
+      const result = callNativeJson('deletePost', id);
+      if (result.ok) { refreshFromNative(); if (state.editingId === id) clearComposer(); toast('Removed from CueFrame.'); }
+      else toast(result.error || "Couldn't remove that post.");
+    }
+  }
+
+  async function handleNewPost() {
+    const dirty = !!state.video || els.caption.value.trim().length > 0;
+    if (dirty) {
+      const yes = await askDialog({
+        title: 'Start a new post?',
+        message: 'Your unsaved changes in the composer will be discarded.',
+        okLabel: 'Discard', cancelLabel: 'Keep editing'
+      });
+      if (!yes) return;
+    }
+    clearComposer();
+  }
+
+  function collectPayloadOrError(requireDue) {
+    hideError();
+    if (!state.video) { showError('Choose a video first.'); els.pickBtn.focus(); return null; }
+    if (requireDue) {
+      if (!els.due.value) { showError('Choose a date and time for this post.'); els.due.focus(); return null; }
+      const ms = new Date(els.due.value).getTime();
+      if (isNaN(ms)) { showError('Choose a valid date and time.'); els.due.focus(); return null; }
+      if (ms < Date.now() + 120000) {
+        showError('Choose a time at least two minutes from now.');
+        els.due.focus();
+        return null;
+      }
+    }
+    return payloadFor();
+  }
+
+  function handleSave() {
+    const payload = collectPayloadOrError(false);
+    if (!payload) return;
+    els.saveBtn.disabled = true;
+    let result;
+    try { result = callNativeJson('saveDraft', JSON.stringify(payload)); }
+    finally { els.saveBtn.disabled = false; }
+    if (!result.ok) { showError(result.error || "Couldn't save that draft."); return; }
+    clearComposer();
+    readStateAfterAction();
+    toast('Draft saved on this phone.');
+  }
+
+  function handleSchedule() {
+    const payload = collectPayloadOrError(true);
+    if (!payload) return;
+    els.scheduleBtn.disabled = true;
+    let result;
+    try { result = callNativeJson('schedulePost', JSON.stringify(payload)); }
+    finally { els.scheduleBtn.disabled = false; }
+    if (!result.ok) {
+      showError(result.error || "Couldn't schedule that post.");
+      if (result.needsNotification) readStateAfterAction();
+      return;
+    }
+    clearComposer();
+    readStateAfterAction();
+    toast(result.exact === false
+      ? "Scheduled — Android may be a little late. Allow 'Alarms & reminders' for exact timing."
+      : "Scheduled. You'll be cued at the due time.", 4600);
+  }
+
+  function applyPreset(preset) {
+    const now = new Date();
+    let ms;
+    if (preset === '1h') ms = now.getTime() + 3600000;
+    else if (preset === '3h') ms = now.getTime() + 3 * 3600000;
+    else {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, preset === 'tomorrow9' ? 9 : 19, 0, 0, 0);
+      ms = d.getTime();
+    }
+    ms = Math.ceil(ms / 60000) * 60000;
+    els.due.value = toLocalInput(ms);
+    els.due.min = toLocalInput(Date.now() + 120000);
+    els.dueHint.textContent = '';
+    renderDueHint();
+  }
+
+  // Callbacks used by the native bridge.
+  window.CueFrame = {
+    onNativeChange() {
+      refreshFromNative();
+      if (state.editingId && !state.posts.some(p => p.id === state.editingId)) clearComposer();
+    },
+    onVideo(video) {
+      state.picking = false;
+      if (video) {
+        state.video = video;
+        hideError();
+      }
+      renderVideo();
+    },
+    onVideoError(message) {
+      state.picking = false;
+      renderVideo();
+      showError(message || "Couldn't read that video.");
+    }
+  };
+
+  els.pickBtn.addEventListener('click', startPick);
+  els.replaceBtn.addEventListener('click', startPick);
+  els.caption.addEventListener('input', () => { renderCount(); hideError(); });
+  els.due.addEventListener('input', () => { hideError(); renderDueHint(); });
+  els.due.addEventListener('change', renderDueHint);
+  els.saveBtn.addEventListener('click', handleSave);
+  els.scheduleBtn.addEventListener('click', handleSchedule);
+  els.newBtn.addEventListener('click', handleNewPost);
+  els.queueList.addEventListener('click', handleQueueClick);
+  els.tabs.addEventListener('click', (event) => {
+    const tab = event.target.closest('.tab');
+    if (!tab) return;
+    state.filter = tab.dataset.filter;
+    renderTabs();
+    renderQueue();
+  });
+  document.querySelectorAll('.chip-btn').forEach((button) => {
+    button.addEventListener('click', () => applyPreset(button.dataset.preset));
+  });
+
+  setDefaultDue();
+  render();
+  refreshFromNative();
+  window.setInterval(() => {
+    if (!document.hidden) refreshFromNative();
+  }, 4000);
+})();
+</script>
+</body>
+</html>

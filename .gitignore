@@ -1,0 +1,18 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Runner output if someone starts CueFrame from the project folder
+cueframe.log
+tests/fixtures/*.jpg
+
+# Android build output and local signing material
+android/.gradle/
+android/.idea/
+android/build/
+android/app/build/
+android/local.properties
+*.jks
+*.keystore
+signing.properties

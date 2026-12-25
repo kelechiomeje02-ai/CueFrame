@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CueFrame — Schedule TikTok videos from your phone</title>
+  <meta name="description" content="CueFrame is a free Android app that schedules TikTok videos from your phone. At the time you pick it cues you and opens TikTok with your video and caption ready — you tap Post. No account, no cloud queue, no INTERNET permission.">
+  <meta name="theme-color" content="#0c0d0f">
+  <meta property="og:title" content="CueFrame — Post on cue.">
+  <meta property="og:description" content="Schedule TikTok videos from your Android phone. Free APK, on-device queue, no account.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="android-hero.png">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0c0d0f;
+      --card: #15171a;
+      --field: #0f1114;
+      --line: rgba(255, 255, 255, 0.09);
+      --line-strong: rgba(255, 255, 255, 0.17);
+      --text: #f4f1ec;
+      --muted: #a9a59e;
+      --faint: #7d7a74;
+      --accent: #ff6a3d;
+      --accent-ink: #1c0c06;
+      --accent-soft: rgba(255, 106, 61, 0.13);
+      --ok: #8ee0a9;
+      --wrap: 1120px;
+      --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; background: var(--bg); }
+    body {
+      margin: 0; background: var(--bg); color: var(--text); font-family: var(--font);
+      font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased; overflow-x: hidden;
+    }
+    img { max-width: 100%; height: auto; display: block; }
+    a { color: inherit; }
+    button { font: inherit; }
+    .skip { position: absolute; left: -999px; top: 0; z-index: 99; background: var(--accent); color: var(--accent-ink); padding: 10px 16px; border-radius: 0 0 10px 0; font-weight: 700; }
+    .skip:focus { left: 0; }
+    .wrap { width: 100%; max-width: var(--wrap); margin: 0 auto; padding: 0 24px; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+
+    /* Header */
+    .site-header { position: sticky; top: 0; z-index: 20; background: rgba(12, 13, 15, 0.84); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+    .nav { display: flex; align-items: center; gap: 24px; height: 68px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 800; font-size: 1.15rem; letter-spacing: -0.01em; }
+    .brand svg { flex: none; }
+    .brand .tag { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px; }
+    .nav-links { display: flex; align-items: center; gap: 26px; margin-left: auto; }
+    .nav-links a { text-decoration: none; color: var(--muted); font-size: 0.9rem; font-weight: 550; }
+    .nav-links a:hover { color: var(--text); }
+    .nav-links .nav-cta { color: var(--accent-ink); background: var(--accent); font-weight: 750; padding: 8px 16px; border-radius: 10px; }
+    .nav-links .nav-cta:hover { color: var(--accent-ink); filter: brightness(1.08); }
+    @media (max-width: 860px) { .nav-links a:not(.nav-cta):not(.nav-gh) { display: none; } }
+    @media (max-width: 480px) { .brand .tag { display: none; } .nav { gap: 12px; } .nav-links { gap: 14px; } }
+
+    /* Shared */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; text-decoration: none; font-weight: 720; font-size: 0.95rem; line-height: 1.2; padding: 12px 20px; border-radius: 12px; border: 1px solid transparent; transition: transform 0.15s ease, filter 0.15s ease, background 0.15s ease; }
+    .btn:hover { transform: translateY(-1px); }
+    .btn svg { flex: none; }
+    .btn-primary { background: var(--accent); color: var(--accent-ink); box-shadow: 0 10px 34px rgba(255, 106, 61, 0.26); }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-ghost { background: rgba(255, 255, 255, 0.045); color: var(--text); border-color: var(--line-strong); }
+    .btn-ghost:hover { background: rgba(255, 255, 255, 0.085); }
+    .btn-lg { padding: 15px 24px; font-size: 1rem; border-radius: 14px; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+    .kicker { margin: 0 0 12px; color: #f3b49e; font-size: 0.73rem; font-weight: 750; letter-spacing: 0.16em; text-transform: uppercase; }
+    h2 { margin: 0; font-size: clamp(1.9rem, 4.4vw, 3rem); line-height: 1.08; letter-spacing: -0.035em; font-weight: 800; }
+    .section-lede { max-width: 44rem; margin: 16px 0 0; color: var(--muted); font-size: 1.05rem; }
+    h3 { margin: 0; font-size: 1.08rem; font-weight: 720; letter-spacing: -0.01em; }
+    p { margin: 0; }
+    .section { padding: 100px 0 0; }
+    code { font-family: var(--mono); }
+
+    /* Hero */
+    .hero { position: relative; overflow: hidden; padding: 64px 0 0; }
+    .hero::before { content: ""; position: absolute; inset: -20% -10% auto -10%; height: 880px; pointer-events: none; background: radial-gradient(50% 52% at 20% 10%, rgba(255, 106, 61, 0.18), transparent 68%), radial-gradient(38% 42% at 86% 0%, rgba(76, 132, 255, 0.1), transparent 70%); }
+    .hero > * { position: relative; }
+    .hero-grid { display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 44px; align-items: center; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 22px; font-size: 0.73rem; font-weight: 750; letter-spacing: 0.16em; text-transform: uppercase; color: #f3b49e; }
+    .eyebrow::before { content: ""; width: 22px; height: 2px; background: var(--accent); border-radius: 2px; }
+    h1 { margin: 0; font-weight: 820; font-size: clamp(3.4rem, 8vw, 6.6rem); line-height: 0.94; letter-spacing: -0.05em; color: #fbf9f5; }
+    h1 .dot { color: var(--accent); }
+    .lede { max-width: 34rem; margin: 26px 0 0; font-size: clamp(1.05rem, 1.6vw, 1.23rem); color: #c9c5be; line-height: 1.55; }
+    .lede strong { color: var(--text); font-weight: 700; }
+    .hero-sub { margin: 14px 0 0; color: var(--muted); font-size: 0.95rem; }
+    .hero-meta { margin: 18px 0 0; color: var(--faint); font-size: 0.82rem; }
+    .hero-meta span { color: var(--muted); }
+    .proof-strip { display: flex; flex-wrap: wrap; gap: 10px 26px; margin-top: 42px; padding-top: 19px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.8rem; }
+    .proof-strip span { display: inline-flex; align-items: center; gap: 8px; }
+    .proof-strip i { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px rgba(255, 106, 61, 0.12); }
+
+    .phone-wrap { display: flex; justify-content: center; padding: 8px 0; }
+    .phone { position: relative; width: min(296px, 100%); padding: 9px; border-radius: 46px; background: linear-gradient(145deg, #34373c, #0c0d10 44%, #1c1e22); border: 1px solid rgba(255, 255, 255, 0.18); box-shadow: 0 36px 90px rgba(0, 0, 0, 0.62), inset 0 0 0 1px rgba(255, 255, 255, 0.05); }
+    .phone img { width: 100%; border-radius: 38px; border: 0; }
+    .phone-glow { position: absolute; z-index: -1; width: 70%; height: 70%; left: 50%; top: 50%; transform: translate(-50%, -50%); background: radial-gradient(closest-side, rgba(255, 106, 61, 0.25), transparent); filter: blur(35px); }
+    .hero-caption { margin: 24px 2px 0; color: var(--faint); font-size: 0.82rem; text-align: center; }
+    .hero-caption strong { color: var(--muted); font-weight: 600; }
+    @media (max-width: 920px) {
+      .hero-grid { grid-template-columns: 1fr; gap: 40px; }
+      .hero-copy { text-align: left; }
+      .phone-wrap { margin-top: 2px; }
+      .phone { width: min(300px, 86vw); }
+    }
+
+    /* Features */
+    .feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 38px; }
+    .feature { background: linear-gradient(180deg, rgba(255, 255, 255, 0.036), rgba(255, 255, 255, 0.012)); border: 1px solid var(--line); border-radius: 18px; padding: 26px 24px 24px; }
+    .feature .icon { display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 12px; background: var(--accent-soft); color: #ff8b63; margin-bottom: 18px; border: 1px solid rgba(255, 106, 61, 0.2); }
+    .feature p { color: var(--muted); font-size: 0.93rem; margin-top: 9px; line-height: 1.6; }
+    .feature p strong { color: #ddd9d2; font-weight: 600; }
+    @media (max-width: 940px) { .feature-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 620px) { .feature-grid { grid-template-columns: 1fr; } }
+
+    /* How it works */
+    .how-grid { display: grid; grid-template-columns: 1fr 0.92fr; gap: 54px; align-items: start; }
+    .steps { display: grid; gap: 4px; list-style: none; margin: 0; padding: 0; }
+    .step { display: grid; grid-template-columns: 46px 1fr; gap: 16px; padding: 18px 0; border-top: 1px solid var(--line); }
+    .step:first-child { border-top: 0; padding-top: 4px; }
+    .step-num { width: 38px; height: 38px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); color: #ff9d7b; font-family: var(--mono); font-size: 0.74rem; font-weight: 700; }
+    .step p { color: var(--muted); font-size: 0.94rem; margin-top: 6px; }
+    .callout { display: flex; gap: 14px; align-items: flex-start; margin-top: 22px; padding: 18px 20px; border-radius: 14px; border: 1px solid rgba(255, 106, 61, 0.25); background: rgba(255, 106, 61, 0.07); }
+    .callout svg { flex: none; margin-top: 2px; color: #ff9a76; }
+    .callout p { color: #d8c9c2; font-size: 0.92rem; }
+    .callout strong { color: var(--text); }
+    .notif-frame { margin: 0; padding: 18px; border-radius: 22px; border: 1px solid var(--line); background: linear-gradient(180deg, #17191c, #111316); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28); }
+    .notif-frame img { width: 100%; border-radius: 17px; }
+    .notif-frame figcaption { margin: 15px 4px 0; color: var(--faint); font-size: 0.78rem; line-height: 1.55; }
+    .notif-frame figcaption strong { display: block; color: var(--muted); font-weight: 600; margin-bottom: 2px; }
+    @media (max-width: 900px) { .how-grid { grid-template-columns: 1fr; gap: 32px; } }
+
+    /* Queue showcase */
+    .queue-grid { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 54px; align-items: center; }
+    .queue-copy .section-lede { margin-bottom: 24px; }
+    .queue-points { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+    .queue-points li { display: flex; gap: 12px; align-items: flex-start; color: var(--muted); font-size: 0.95rem; line-height: 1.55; }
+    .queue-points svg { flex: none; margin-top: 4px; color: #ff9a76; }
+    .queue-points strong { color: var(--text); font-weight: 650; }
+    .queue-frame { margin: 0; border-radius: 24px; overflow: hidden; border: 1px solid var(--line-strong); background: #0c0d0f; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45); }
+    .queue-frame img { width: 100%; }
+    .queue-caption { margin: 13px 3px 0; color: var(--faint); font-size: 0.8rem; }
+    @media (max-width: 900px) { .queue-grid { grid-template-columns: 1fr; gap: 30px; } }
+
+    /* Requirements */
+    .req-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 38px; }
+    .req { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px 20px; }
+    .req .req-tag { display: block; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--faint); margin-bottom: 10px; }
+    .req h3 { font-size: 1.02rem; }
+    .req p { color: var(--muted); font-size: 0.86rem; margin-top: 6px; line-height: 1.55; }
+    .req code { font-size: 0.8em; color: #ffc2ae; background: rgba(255, 106, 61, 0.1); padding: 2px 6px; border-radius: 5px; }
+    @media (max-width: 940px) { .req-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 540px) { .req-grid { grid-template-columns: 1fr; } }
+
+    /* Download */
+    .download { padding: 100px 0 0; }
+    .download-panel { position: relative; overflow: hidden; border-radius: 24px; border: 1px solid rgba(255, 106, 61, 0.28); background: radial-gradient(70% 110% at 100% 0%, rgba(255, 106, 61, 0.16), transparent 58%), linear-gradient(180deg, #17191c, #101215); padding: clamp(28px, 5vw, 52px); }
+    .download-panel .kicker { color: #ffad8f; }
+    .download-panel h2 { max-width: 18ch; }
+    .download-panel .section-lede { color: #bdb8b0; }
+    .download-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 42px; margin-top: 36px; align-items: start; }
+    .win-badge { display: inline-flex; align-items: center; gap: 9px; margin-top: 22px; padding: 8px 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.055); border: 1px solid var(--line); font-size: 0.8rem; color: #d6d2cc; }
+    .win-badge .pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 4px rgba(142, 224, 169, 0.12); }
+    .mini-title { font-size: 0.72rem; font-weight: 750; letter-spacing: 0.15em; text-transform: uppercase; color: var(--faint); margin: 30px 0 10px; }
+    ol.setup { margin: 0; padding: 0; list-style: none; counter-reset: setup; display: grid; gap: 14px; }
+    ol.setup li { counter-increment: setup; display: grid; grid-template-columns: 28px 1fr; gap: 12px; color: #c9c5be; font-size: 0.93rem; line-height: 1.6; }
+    ol.setup li::before { content: counter(setup); width: 24px; height: 24px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); color: #ffb39b; font-size: 0.72rem; font-weight: 700; margin-top: 1px; }
+    ol.setup strong { color: var(--text); font-weight: 650; }
+    .note-box { border: 1px solid var(--line); background: rgba(0, 0, 0, 0.23); border-radius: 16px; padding: 24px; }
+    .note-box h3 { font-size: 0.98rem; }
+    .note-box p { color: var(--muted); font-size: 0.9rem; margin-top: 6px; }
+    .code { margin: 11px 0 0; padding: 13px 15px; background: #0b0c0e; border: 1px solid var(--line); border-radius: 10px; font-family: var(--mono); font-size: 0.78rem; line-height: 1.7; color: #dedad3; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .code .c { color: #817e78; }
+    .fine { margin-top: 14px; font-size: 0.8rem; color: var(--faint); }
+    .fine a { color: #ffab8e; text-decoration-color: rgba(255, 171, 142, 0.35); text-underline-offset: 3px; }
+    .fine a:hover { color: #ffc4b0; }
+    @media (max-width: 820px) { .download-grid { grid-template-columns: 1fr; gap: 30px; } }
+
+    /* Honest notes */
+    .honest-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 36px; }
+    .honest { display: flex; gap: 14px; padding: 22px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); }
+    .honest svg { flex: none; margin-top: 3px; color: #b9b4ac; }
+    .honest p { color: var(--muted); font-size: 0.9rem; margin-top: 6px; }
+    @media (max-width: 740px) { .honest-grid { grid-template-columns: 1fr; } }
+
+    /* Footer */
+    .site-footer { margin-top: 100px; padding: 40px 0 46px; border-top: 1px solid var(--line); }
+    .footer-row { display: flex; flex-wrap: wrap; gap: 18px 36px; align-items: flex-start; justify-content: space-between; }
+    .footer-brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 800; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 10px 24px; }
+    .footer-links a { color: var(--muted); text-decoration: none; font-size: 0.88rem; }
+    .footer-links a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+    .footer-fine { margin-top: 18px; color: var(--faint); font-size: 0.8rem; max-width: 56rem; }
+
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn { transition: none; } }
+  </style>
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap nav">
+      <a class="brand" href="#top" aria-label="CueFrame home">
+        <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#ff6a3d"/><path d="M12.3 8.6v14.8L24.4 16 12.3 8.6Z" fill="#140b07"/></svg>
+        <span>CueFrame</span><span class="tag">Android</span>
+      </a>
+      <nav class="nav-links" aria-label="Main">
+        <a href="#features">Features</a>
+        <a href="#how">How it works</a>
+        <a href="#requirements">Requirements</a>
+        <a class="nav-gh" href="https://github.com/kelechiomeje02-ai/CueFrame" rel="noopener">GitHub</a>
+        <a class="nav-cta" href="#download">Download</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">Android · Free · Runs on your phone</p>
+          <h1>Post on cue<span class="dot">.</span></h1>
+          <p class="lede">Schedule TikTok videos from your phone. CueFrame keeps the queue, cues you at the right moment and opens TikTok with your <strong>video and caption ready</strong> — you make the final tap.</p>
+          <p class="hero-sub">No account. No cloud queue. No INTERNET permission.</p>
+          <div class="cta-row">
+            <a class="btn btn-primary btn-lg" href="https://github.com/kelechiomeje02-ai/CueFrame/releases/download/v1.1.0/CueFrame-v1.1.0.apk" rel="noopener">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 20h16"/></svg>
+              Download APK
+            </a>
+            <a class="btn btn-ghost btn-lg" href="https://github.com/kelechiomeje02-ai/CueFrame" rel="noopener">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .7a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.34-1.28-1.7-1.28-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .7Z"/></svg>
+              View source on GitHub
+            </a>
+          </div>
+          <p class="hero-meta"><span>v1.1.0</span> · Android 8.0+ · APK · 694 KB</p>
+        </div>
+
+        <div class="phone-wrap">
+          <div class="phone-glow" aria-hidden="true"></div>
+          <div class="phone">
+            <img src="android-hero.png" width="1079" height="2273" alt="CueFrame for Android: the composer with a video, caption and time, and a local queue with a scheduled post and a draft.">
+          </div>
+        </div>
+      </div>
+
+      <div class="wrap">
+        <div class="proof-strip" aria-label="Highlights">
+          <span><i aria-hidden="true"></i>Runs completely on your phone</span>
+          <span><i aria-hidden="true"></i>No account or API key</span>
+          <span><i aria-hidden="true"></i>No cloud queue</span>
+          <span><i aria-hidden="true"></i>No INTERNET permission</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <div class="wrap">
+        <p class="kicker">What it does</p>
+        <h2>Everything you need to post on time — from your phone.</h2>
+        <p class="section-lede">CueFrame is a small local studio: a composer, a queue and an Android alarm. It hands the ready post to the TikTok app you already have.</p>
+
+        <div class="feature-grid">
+          <article class="feature">
+            <div class="icon" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3V9Z" fill="currentColor" stroke="none"/></svg></div>
+            <h3>Choose a video</h3>
+            <p>MP4, MOV, M4V, WebM or AVI, up to 1 GB, straight from Android's file picker. CueFrame copies it into app-private storage so a later cue still works if the original moves.</p>
+          </article>
+          <article class="feature">
+            <div class="icon" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h11M4 18h7"/></svg></div>
+            <h3>Write the caption</h3>
+            <p>A 4,000-character caption with a live counter. The caption is passed to TikTok with the video and copied to the clipboard as a backup. Set the audience and sounds inside TikTok.</p>
+          </article>
+          <article class="feature">
+            <div class="icon" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></div>
+            <h3>Pick the moment</h3>
+            <p>A local date-and-time picker plus quick presets: <strong>+1 hour</strong>, <strong>+3 hours</strong>, tomorrow 9 AM or 7 PM. CueFrame needs a time at least two minutes ahead.</p>
+          </article>
+          <article class="feature">
+            <div class="icon" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16M4 12h16M4 19h16"/><circle cx="8" cy="5" r="1.4" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="10" cy="19" r="1.4" fill="currentColor" stroke="none"/></svg></div>
+            <h3>A local queue</h3>
+            <p>Draft, Scheduled, Ready to post, Opened in TikTok and Missed — with the right action on every card. The queue lives in private storage on your phone.</p>
+          </article>
+          <article class="feature">
+            <div class="icon" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-2.5 7-2.5 9h17c0-2-2.5-2-2.5-9ZM10 21h4"/></svg></div>
+            <h3>A real cue</h3>
+            <p>At the due time an Android alarm fires a high-priority <strong>Time to post on TikTok</strong> notification with your caption and an <strong>Open TikTok</strong> action. Future alarms are re-armed after a reboot.</p>
+          </article>
+          <article class="feature">
+            <div class="icon" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.3c0 4.4 3.1 7.6 7.5 9.2 4.4-1.6 7.5-4.8 7.5-9.2V6L12 3Z"/><path d="m9 12 2.2 2.2L15.2 10"/></svg></div>
+            <h3>Yours alone</h3>
+            <p>No account, no sign-in, no analytics. CueFrame has <strong>no INTERNET permission</strong>; only the TikTok app you explicitly open receives the shared video, through a temporary read grant.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="how">
+      <div class="wrap how-grid">
+        <div>
+          <p class="kicker">How it works</p>
+          <h2>From picker to TikTok editor — without a cloud scheduler.</h2>
+          <p class="section-lede">Everything except the final upload happens on your phone. Android's own alarm and share APIs do the work.</p>
+          <ol class="steps" style="margin-top: 26px;">
+            <li class="step">
+              <span class="step-num" aria-hidden="true">01</span>
+              <div><h3>Pick, caption, schedule</h3><p>Choose a video, write the caption and pick a time. <strong>Save draft</strong> keeps it local; <strong>Schedule post</strong> queues it and registers an exact alarm.</p></div>
+            </li>
+            <li class="step">
+              <span class="step-num" aria-hidden="true">02</span>
+              <div><h3>The alarm fires</h3><p>When the moment arrives, the post becomes <strong>Ready to post</strong> and Android shows the cue: your caption, and an <strong>Open TikTok</strong> action.</p></div>
+            </li>
+            <li class="step">
+              <span class="step-num" aria-hidden="true">03</span>
+              <div><h3>CueFrame hands it to TikTok</h3><p>Tap the cue and CueFrame opens TikTok with the video attached and the caption ready, using Android's standard share intent. The caption is also on your clipboard.</p></div>
+            </li>
+            <li class="step">
+              <span class="step-num" aria-hidden="true">04</span>
+              <div><h3>You tap Post</h3><p>Choose the audience and sounds in TikTok, tap <strong>Post</strong>, and you're done. CueFrame marks the entry <strong>Opened in TikTok</strong> — it can't confirm the final tap.</p></div>
+            </li>
+          </ol>
+          <div class="callout">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5M12 16.5h.01"/><circle cx="12" cy="12" r="9"/></svg>
+            <p><strong>One difference from the Windows app:</strong> Android does not let CueFrame press Post inside TikTok for you. CueFrame gets everything ready and opens the right screen — the final tap is yours.</p>
+          </div>
+        </div>
+
+        <figure class="notif-frame">
+          <img src="android-notification.png" width="1024" height="380" alt="A real Android notification: Time to post on TikTok, the caption preview, and an Open TikTok button.">
+          <figcaption><strong>The actual cue on Android.</strong> It arrives as a high-priority notification with your caption preview and an Open TikTok button. On a locked or off screen Android may show it full-screen, subject to its full-screen-intent settings.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section" id="queue">
+      <div class="wrap queue-grid">
+        <div class="queue-copy">
+          <p class="kicker">The pipeline</p>
+          <h2>Always know what's next — and what actually happened.</h2>
+          <p class="section-lede">The queue tells the truth about each stage. Nothing says “Posted” unless you tell CueFrame.</p>
+          <ul class="queue-points">
+            <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span><strong>Draft</strong> is local only. <strong>Scheduled</strong> has a live Android alarm. <strong>Ready to post</strong> means the cue fired.</span></li>
+            <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span><strong>Opened in TikTok</strong> means the editor was opened — not that the post went out. Check TikTok before sending it again.</span></li>
+            <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span><strong>Missed</strong> means five minutes passed without the cue. Nothing was sent. Edit the entry to pick a new time.</span></li>
+            <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span><strong>Cancel</strong> returns a scheduled post to Drafts. <strong>Snooze</strong> re-arms a due cue five minutes later. <strong>Remove</strong> deletes only the local copy.</span></li>
+          </ul>
+        </div>
+        <figure class="queue-frame">
+          <img src="android-queue.png" width="1079" height="1225" alt="CueFrame's queue on Android showing a Scheduled post and a Draft, with Edit, Open TikTok now, Cancel and Delete actions.">
+        </figure>
+      </div>
+    </section>
+
+    <section class="section" id="requirements">
+      <div class="wrap">
+        <p class="kicker">Before you install</p>
+        <h2>What you'll need.</h2>
+        <p class="section-lede">A normal Android phone with TikTok on it. Nothing to buy and no account to create for CueFrame.</p>
+        <div class="req-grid">
+          <div class="req">
+            <span class="req-tag">Phone</span>
+            <h3>Android 8.0 or newer</h3>
+            <p>The release APK targets Android 8.0+ (API 26+). It's about 694 KB before your videos.</p>
+          </div>
+          <div class="req">
+            <span class="req-tag">TikTok</span>
+            <h3>TikTok installed &amp; signed in</h3>
+            <p>CueFrame opens TikTok's own editor. Install TikTok from Google Play and sign in to your account there.</p>
+          </div>
+          <div class="req">
+            <span class="req-tag">Notifications</span>
+            <h3>Notifications allowed</h3>
+            <p>CueFrame needs notification permission to deliver the due cue. A banner in the app gives you a one-tap Allow.</p>
+          </div>
+          <div class="req">
+            <span class="req-tag">Precise timing</span>
+            <h3>Alarms &amp; reminders</h3>
+            <p>Allow this for minute-accurate cues. Without it CueFrame still works, but Android may deliver the cue a little late.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="download" id="download">
+      <div class="wrap">
+        <div class="download-panel">
+          <p class="kicker">Download</p>
+          <h2>Get CueFrame for Android.</h2>
+          <p class="section-lede">A small APK that runs on your phone. Install it, pick a video and let CueFrame do the timing.</p>
+
+          <div class="download-grid">
+            <div>
+              <div class="cta-row" style="margin-top: 0;">
+                <a class="btn btn-primary btn-lg" href="https://github.com/kelechiomeje02-ai/CueFrame/releases/download/v1.1.0/CueFrame-v1.1.0.apk" rel="noopener">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 20h16"/></svg>
+                  Download CueFrame-v1.1.0.apk
+                </a>
+                <a class="btn btn-ghost btn-lg" href="https://github.com/kelechiomeje02-ai/CueFrame" rel="noopener">Browse the source</a>
+              </div>
+              <p class="win-badge"><span class="pulse" aria-hidden="true"></span> v1.1.0 · Android 8.0+ · APK · 694 KB</p>
+
+              <p class="mini-title">Install on your phone</p>
+              <ol class="setup">
+                <li><span>Open this page on your <strong>Android phone</strong> and tap <strong>Download CueFrame-v1.1.0.apk</strong>.</span></li>
+                <li><span>Open the downloaded file. If Android asks, allow your browser or file manager to <strong>install unknown apps</strong>, then confirm.</span></li>
+                <li><span>Open <strong>CueFrame</strong>. When the banner appears, tap <strong>Allow</strong> for notifications and <strong>Enable</strong> for Alarms &amp; reminders.</span></li>
+                <li><span>Pick a video, write your caption, pick a time and tap <strong>Schedule post</strong> — or <strong>Save draft</strong> to keep it on the phone.</span></li>
+                <li><span>At the cue, tap <strong>Open TikTok</strong>. Finish in TikTok: choose the audience if you like, then tap <strong>Post</strong>.</span></li>
+              </ol>
+            </div>
+
+            <div class="note-box">
+              <h3>Verify your download</h3>
+              <p style="margin-top: 6px;">SHA-256 of <code>CueFrame-v1.1.0.apk</code>:</p>
+              <pre class="code">0ecbf11104bde7375f814ce49db84afc
+8b134e85a488fd98841fc2d91760161c</pre>
+              <h3 style="margin-top: 24px;">Permissions, explained</h3>
+              <p>CueFrame asks for notifications, alarms &amp; reminders, full-screen cue, boot re-arming and vibration. That's it. There is <strong>no INTERNET permission</strong> — the APK cannot upload anything.</p>
+              <h3 style="margin-top: 24px;">Good to know</h3>
+              <p>Keep the phone on around the due time and don't force-stop CueFrame. If Android's battery saver or Do Not Disturb is aggressive, allow CueFrame to run in the background and let the notification through.</p>
+              <p class="fine">Building from source, platform requirements and the full notes are in the <a href="https://github.com/kelechiomeje02-ai/CueFrame#readme" rel="noopener">README</a>. The original Windows desktop source is also <a href="https://github.com/kelechiomeje02-ai/CueFrame#windows-desktop-source" rel="noopener">still in the repository</a>.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="honest">
+      <div class="wrap">
+        <p class="kicker">Honest by design</p>
+        <h2>Things worth knowing before you schedule.</h2>
+        <p class="section-lede">CueFrame is a local scheduler and hand-off, not a remote-control bot. Here is exactly where its part ends and yours begins.</p>
+        <div class="honest-grid">
+          <div class="honest">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11.5V7a2 2 0 1 1 4 0v4.5"/><path d="M7.5 10h7A2.5 2.5 0 0 1 17 12.5v4A2.5 2.5 0 0 1 14.5 19h-5A2.5 2.5 0 0 1 7 16.5v-4A2.5 2.5 0 0 1 9.5 10Z"/></svg>
+            <div><h3>You must tap Post in TikTok</h3><p>Android does not let one app press Post inside TikTok for you. CueFrame schedules the cue and opens TikTok's editor with everything attached — the final tap is in TikTok.</p></div>
+          </div>
+          <div class="honest">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/></svg>
+            <div><h3>Timing depends on Android</h3><p>With Alarms &amp; reminders allowed CueFrame asks for an exact alarm. Without it Android may run late, and Do Not Disturb or battery savers can delay the cue. If five minutes pass, the post becomes <strong>Missed</strong> and nothing is sent later.</p></div>
+          </div>
+          <div class="honest">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 1 2.3 5.6M4 20v-6h6"/></svg>
+            <div><h3>TikTok's own share screen is in charge</h3><p>The video and caption go through Android's standard share intent. Audience, sounds and other options are chosen in TikTok. A future TikTok update could change how it accepts shared videos. The caption is copied to your clipboard as a backup.</p></div>
+          </div>
+          <div class="honest">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3.8 20h16.4L12 3Z"/><path d="M12 9.5v4.5M12 17h.01"/></svg>
+            <div><h3>“Opened in TikTok” is not “Posted”</h3><p>CueFrame cannot confirm whether you tapped Post or backed out. Check TikTok before opening the same entry again. CueFrame never deletes anything from TikTok. Not affiliated with TikTok.</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-row">
+        <a class="footer-brand" href="#top" aria-label="CueFrame home">
+          <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#ff6a3d"/><path d="M12.3 8.6v14.8L24.4 16 12.3 8.6Z" fill="#140b07"/></svg>
+          <span>CueFrame</span>
+        </a>
+        <nav class="footer-links" aria-label="Footer">
+          <a href="https://github.com/kelechiomeje02-ai/CueFrame" rel="noopener">GitHub</a>
+          <a href="https://github.com/kelechiomeje02-ai/CueFrame#readme" rel="noopener">README</a>
+          <a href="https://github.com/kelechiomeje02-ai/CueFrame/releases" rel="noopener">Releases</a>
+          <a href="https://github.com/kelechiomeje02-ai/CueFrame/issues" rel="noopener">Issues</a>
+          <a href="#download">Download</a>
+        </nav>
+      </div>
+      <p class="footer-fine">CueFrame for Android runs locally on Android 8.0+ and hands the prepared post to TikTok through Android's share intent. Not affiliated with TikTok. © 2026 CueFrame.</p>
+    </div>
+  </footer>
+</body>
+</html>
