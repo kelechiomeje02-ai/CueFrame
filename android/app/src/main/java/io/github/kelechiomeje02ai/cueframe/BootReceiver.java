@@ -18,5 +18,6 @@ public class BootReceiver extends BroadcastReceiver {
                 ReminderReceiver.cueOrMiss(context, store, post);
             }
         }
+        AutoPostService.reconcile(context);
     }
 }

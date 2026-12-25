@@ -1,91 +1,97 @@
 # CueFrame
 
-**Post on cue.** CueFrame is a free **Android app** for scheduling TikTok videos from your phone. Pick a video, write a caption (or let **AI Captioner** write one), choose a time. When the moment comes, CueFrame raises a notification and opens TikTok with the video and caption ready — **you tap Post in TikTok to publish**.
+**Post on cue.** CueFrame is a free **Android app** that schedules TikTok videos from your phone — and **posts them for you**. Pick a video, write a caption, choose who can see it and a time. At that moment CueFrame's foreground service opens **TikTok Studio's web uploader** in an app-owned WebView, uploads the video, writes the caption, sets the audience and presses **Post**. The queue shows what TikTok reported.
 
-Version 1.2 adds an in-app **TikTok account** sign-in card, **AI Captioner**, and an **AI Tag** button that adds a random mix of @handles from your own saved tag list.
+Version 1.3 adds unattended posting, an audience selector (**Everyone / Friends / Only you**), foreground posting progress, result notifications and **Posted / Couldn't post / Needs review** results.
 
 **Website & download:** <https://kelechiomeje02-ai.github.io/CueFrame/>
-**Download APK (v1.2.0):** <https://github.com/kelechiomeje02-ai/CueFrame/releases/download/v1.2.0/CueFrame-v1.2.0.apk>
+**Download APK (v1.3.0):** <https://github.com/kelechiomeje02-ai/CueFrame/releases/download/v1.3.0/CueFrame-v1.3.0.apk>
 **Source:** <https://github.com/kelechiomeje02-ai/CueFrame>
 
-![CueFrame for Android — signed-in account card and composer](docs/android-hero.png)
+![CueFrame for Android — automatic posting composer and queue](docs/android-hero.png)
 
-> The screenshots use a demo TikTok handle (`@creator`) and demo tag-list names. **Android's final tap is yours.** CueFrame for Android is a local scheduler and hand-off: Android does not let one app press Post inside TikTok for you. CueFrame prepares the post, cues you at the right time and opens TikTok's editor — you tap **Post**. The original Windows desktop app, which posts through Chrome automatically, is still in this repository (see [Windows desktop source](#windows-desktop-source)).
+> The screenshots are from development builds (the queue shows test entries). CueFrame drives **TikTok Studio**, TikTok's own web uploader, using the session from TikTok's own web sign-in. This is **not a TikTok API integration**, and TikTok can change or challenge Studio at any time. **Sign in to TikTok inside CueFrame before scheduling**; that web session is what uploads the post. The original Windows desktop app is still in this repository (see [Windows desktop source](#windows-desktop-source)).
 
 ---
 
-## What's new in 1.2.0
+## What's new in 1.3.0
 
-- **TikTok account card** — sign in through TikTok's own login page inside CueFrame. Once TikTok shows your signed-in profile, CueFrame reads your handle and display name and shows **@yourhandle** with a **Sign out of TikTok** button.
-- **AI Captioner** — an on-device, template-based caption idea generator with five vibe choices, an optional topic field and hashtags. Every press gives another variation.
-- **AI Tag** — add TikTok friends to your own **People to tag** list, then press **AI Tag**. Each press randomly picks 1–3 people from your list and adds their @handles to the caption; pressing again replaces the previous auto-tag block with a different mix.
-- **Tag-list manager** — add, validate, remove and persist up to 100 usernames locally.
-
-![CueFrame AI Studio — AI Captioner, AI Tag, topic field, vibes and tag list](docs/android-ai.png)
+- **Automatic posting.** At the scheduled moment CueFrame starts a foreground service and drives TikTok Studio end to end: upload video → caption → audience → **Post** → confirmation.
+- **Audience in the composer.** Choose **Everyone**, **Friends** or **Only you** before scheduling; CueFrame selects the matching “Who can see this post” option in TikTok Studio.
+- **New queue states and results.** Draft → Scheduled → Posting to TikTok → **Posted to TikTok**, with clear **Couldn't post** and **Needs review** outcomes, result notifications, and **View on TikTok** when a link can be captured.
+- **Recovery built in.** **Post now** / **Retry now** hand a post to the uploader immediately. A post interrupted mid-upload becomes **Needs review** instead of being silently retried. Retrying a Needs review post asks for confirmation so you can avoid duplicates.
+- **Account safety.** Scheduling requires a TikTok web sign-in. A scheduled post remembers which handle it was created for; if you switch TikTok accounts before it fires, CueFrame stops and asks you to fix it rather than posting to the wrong account.
+- **Background reliability.** Exact alarms, a persistent “Posting status” notification, a short partial wake lock while an upload is in flight, and boot re-arming. Posts already left mid-upload by a killed process are recovered on the next launch.
+- Everything from 1.2 remains: **TikTok account card**, **AI Captioner**, randomized **AI Tag**, tag-list manager, drafts, AI Studio and the local queue.
 
 ---
 
 ## What it does
 
-- **Choose a video** from your phone: MP4, MOV, WebM or AVI, up to 1 GB. CueFrame copies it into its own private storage so a later cue still works if the original file moves.
-- **TikTok account** — tap **Sign in to TikTok**. TikTok's own login page opens inside CueFrame, so CueFrame never sees your password. After you sign in it shows your profile (handle + display name). **Sign out of TikTok** clears CueFrame's account state and WebView cookies.
-- **Write the caption** with a live counter (TikTok allows 4,000 characters). The caption is passed to TikTok and copied to the clipboard as a backup.
-- **AI Captioner** — choose a vibe (*Surprise me, Chill, Fun, Hype, Aesthetic*), optionally enter a topic, and tap **AI Captioner**. It builds a caption from templates and your words, then adds three hashtags. It runs entirely on the phone: no language model, no API key, no upload.
-- **AI Tag** — opens with your tag list; each press picks a random selection of 1–3 saved @handles and appends them to the caption. Tap again for a different mix. Add or remove handles under **People to tag**.
-- **Choose the moment** with a local date-and-time picker or quick presets: +1 hour, +3 hours, tomorrow 9 AM or 7 PM.
+- **Choose a video** from your phone: MP4, MOV, WebM, M4V or AVI, up to 1 GB. CueFrame copies it into its own private storage so the scheduled upload still works if the original file moves.
+- **TikTok account** — tap **Sign in to TikTok**. TikTok's own login page opens inside CueFrame, so CueFrame never sees your password. It shows your handle and display name. **Sign out of TikTok** clears the stored profile and CueFrame's WebView cookies. **Automatic posting needs this sign-in.**
+- **Write the caption** with a live counter (up to 4,000 characters). Before pressing Post, CueFrame checks that TikTok's editor contains the caption it wrote.
+- **Audience** — choose **Everyone**, **Friends** or **Only you**. CueFrame sets TikTok Studio's visibility control and verifies the selected value before posting.
+- **AI Captioner** — choose a vibe (*Surprise me, Chill, Fun, Hype, Aesthetic*), optionally enter a topic, and press **AI Captioner**. It builds a caption from local templates and your words, then adds three hashtags. No language model, API key or upload.
+- **AI Tag** — press it to append a random 1–3 `@handles` from your own saved **People to tag** list. Press again for a different mix.
+- **Choose the moment** with a local date-and-time picker or quick presets: +1 hour, +3 hours, tomorrow 9 AM or 7 PM. At least two minutes ahead.
 - **Save drafts** that stay on the phone until you schedule them.
-- **A local queue** with clear states: Draft, Scheduled, Ready to post, Opened in TikTok, Missed.
-- **A real cue.** At the scheduled time an Android alarm fires and CueFrame posts a high-priority notification with your caption preview and an **Open TikTok** action.
-- **Hand-off to TikTok.** Tapping the cue opens TikTok's editor with your video attached and the caption ready. Set the audience/sounds if you want, then tap **Post**.
+- **A local queue** with honest states: Draft, Scheduled, Posting to TikTok, Posted to TikTok, Couldn't post, Needs review, Missed (plus Ready to post / Opened in TikTok for the legacy manual fallback).
+- **Posting status and results.** A low-priority ongoing notification shows that CueFrame is ready to post or uploading. A high-priority notification tells you **Posted to TikTok** or **CueFrame couldn't post**; when a link was captured, a success notification includes **View on TikTok**.
+- **Post now / Retry now.** Schedule it, or hand a Scheduled / Couldn't post / Missed / Needs review entry to the uploader immediately. Drafts can be edited and scheduled at any time.
 
 ---
 
 ## How it works
 
 ```
- TikTok web login (inside the app) ─► handle + display name shown in account card
-        (cookies stay in CueFrame's WebView; Sign out clears them)
-
- AI Captioner / AI Tag (on-device) ─► builds the caption text
- pick video ──► copy into private storage ──► local queue (draft / scheduled)
-                                                    │
-                                           AlarmManager exact alarm (when allowed)
-                                                    │
-                                                    ▼
-                              "Time to post on TikTok" notification
-                                                    │  Open TikTok
-                                                    ▼
-                         ACTION_SEND (video/* + caption + read grant) ──► TikTok editor
-                                                                              │
-                                                                    you tap Post
+ TikTok web login (inside the app) ─► handle + display name + WebView cookies
+                                              │
+ pick video ─► copy into private storage ─► local queue (Draft)
+ write caption, audience, time ─► Schedule post ─► exact AlarmManager alarm
+                                              │   + foreground service waits, showing "Posting status"
+                                              ▼
+                                  CueFrame AutoPostService (foreground)
+                                              │
+                    TikTok Studio in an app-owned WebView (desktop layout, same cookies)
+                                              │
+                 upload video → write caption → choose audience → press Post
+                                              │
+                     TikTok Studio confirms "Video published" (or reports an error)
+                                              ▼
+                 Posted to TikTok · Couldn't post · Needs review
 ```
 
-1. **Sign in (optional, for your profile).** The TikTok account card opens TikTok's own `tiktok.com/login` page in an in-app WebView. CueFrame polls the signed-in page's embedded profile data and saves the handle and display name locally. This does **not** import your contacts or messages.
-2. **Import.** The Android document picker returns a video; CueFrame copies it to app-private storage, reads its size and duration, and shows it in the composer.
-3. **Caption.** Type it yourself, use **AI Captioner** for an on-device idea, and optionally press **AI Tag** to append @handles from your saved tag list.
-4. **Draft or schedule.** A draft is only local. Scheduling validates the choice (video, caption length ≤ 4,000, at least two minutes ahead), stores the post and registers an `AlarmManager` alarm for that exact timestamp.
-5. **Cue.** When the alarm fires, the post becomes **Ready to post** and a high-priority notification appears: *Time to post on TikTok*, your caption, and **Open TikTok**. (On a locked/off screen, Android may show the cue full-screen, subject to its full-screen-intent policy.)
-6. **Hand-off.** Tapping the notification or **Open TikTok** opens the installed TikTok app with an `ACTION_SEND` intent (`video/*`, `EXTRA_STREAM` pointing to a read-granted `content://` URI, `EXTRA_TEXT` with the caption). The caption is also placed on the clipboard.
-7. **You finish in TikTok.** Choose the audience, sounds or other options there and tap **Post**. CueFrame then marks its entry **Opened in TikTok** — it cannot see whether you actually tapped Post, so check TikTok before opening the same entry again.
+1. **Sign in to TikTok inside CueFrame.** The account card opens TikTok's own `tiktok.com/login` page in an in-app WebView. CueFrame reads the handle/display name TikTok displays and keeps TikTok's cookies in its own WebView cookie jar. This is required before scheduling an automatic post.
+2. **Import.** Android's document picker returns a video; CueFrame copies it to app-private storage, reads its size/duration and shows it in the composer.
+3. **Compose.** Type a caption or use **AI Captioner**, optionally add **AI Tag** handles, choose **Audience** (Everyone / Friends / Only you), and pick a time at least two minutes ahead. Scheduling also stores the expected account handle.
+4. **Schedule.** CueFrame saves the post, registers an exact `AlarmManager` alarm, and starts its low-priority foreground service so Android keeps the app ready and shows *Ready to post your next video at …*.
+5. **At the due time.** While the phone is in use (CueFrame can be in the background), the alarm wakes the service. The post changes to **Posting to TikTok** and CueFrame acquires a partial wake lock for the upload.
+6. **Upload to TikTok Studio.** The service creates a WebView, gives TikTok Studio's upload page the `Document-Isolation-Policy` response header it needs for cross-origin isolation, sets a desktop user agent, and opens TikTok's real `/tiktokstudio/upload` page using the signed-in cookies. CueFrame's `onShowFileChooser` returns a read-granted app `content://` URI for the post's video — a real file chooser with the video already attached.
+7. **Caption and audience.** An injected script waits for TikTok's editor, writes the caption through Draft.js's editor, selects the requested visibility option, and verifies both before continuing.
+8. **Press Post.** The script clicks TikTok Studio's real **Post** button. CueFrame records the point at which Post was clicked: if it cannot confirm the result after that point, the post is marked **Needs review**, not “failed”, so you check your profile before retrying.
+9. **Result.** When TikTok Studio navigates to its content page or shows *Video published*, CueFrame marks **Posted to TikTok** (and saves a link if the new row can be matched to the caption). Otherwise it marks **Couldn't post** with TikTok's/network's reason. The service posts a result notification and stops when there is no more scheduled work.
+10. **Retry / recovery.** **Post now**, **Retry now** and **Try again** send a post back through the same service. If the process was killed mid-upload, the next launch converts `Posting` to **Needs review**. If Android refuses a background service start at the due time, CueFrame falls back to the legacy manual cue notification.
 
-If the phone was off or busy at the due time, the post becomes **Missed** after five minutes; nothing is sent to TikTok by CueFrame. Future alarms are re-armed after a reboot or app update.
+If the due time passed by more than five minutes while the phone was off, the entry becomes **Missed** and is not posted automatically later; use **Post now** after checking the time.
 
 ---
 
 ## Download & install
 
-[**Download CueFrame-v1.2.0.apk**](https://github.com/kelechiomeje02-ai/CueFrame/releases/download/v1.2.0/CueFrame-v1.2.0.apk) (706,200 bytes, Android 8.0+).
+[**Download CueFrame-v1.3.0.apk**](https://github.com/kelechiomeje02-ai/CueFrame/releases/download/v1.3.0/CueFrame-v1.3.0.apk) (1,089,217 bytes, Android 8.0+).
 
-SHA-256: `0f5b9ba0932a723252d71ce03a5e552a1761ad73d4a745810be9e55fe5c50647`
+SHA-256: `1d7325c95885932a39eaea1c710d8515cd6687420ef8e0a6475abad1e8fa7af9`
 
 1. Open the download on your Android phone and tap the APK.
 2. If asked, allow your browser or file manager to install unknown apps, then confirm the install.
-3. Open **CueFrame**. Tap **Sign in to TikTok** and sign in on TikTok's own page (use *phone / email / username*; decline TikTok's “Get the full app experience” sheet with **Not now**). CueFrame detects your handle when TikTok finishes signing in. This step is optional for scheduling, but it is needed to show your profile in the app.
-4. When the banner offers **Allow** for notifications, accept it.
-5. On Android 12+, also allow **Alarms & reminders** when the banner offers **Enable**. Without it CueFrame still schedules, but Android may deliver the cue late.
-6. Keep **TikTok installed and signed in** to the account you want to post from. CueFrame opens TikTok's editor with the video and caption; the final **Post** tap happens in the TikTok app.
+3. Open **CueFrame**. Tap **Sign in to TikTok** and sign in on TikTok's own page (use *phone / email / username*; decline TikTok's “Get the full app experience” sheet with **Not now**). CueFrame detects your handle when TikTok finishes signing in. **You must stay signed in here** — this web session uploads the post.
+4. When the banner offers **Allow** for notifications, accept it. The ongoing "Posting status" notification and the result notifications need this.
+5. On Android 12+, also allow **Alarms & reminders** when the banner offers **Enable**. Without it Android may deliver the alarm late.
+6. Keep the phone on and connected to the internet around the due time. For best results, allow CueFrame to run in the background / exclude it from battery optimisation, and do not force-stop it while a post is Posting.
+7. After the card says **Posted to TikTok**, check your TikTok profile. CueFrame's evidence is TikTok Studio's own *Video published* confirmation.
 
-You can also install from a computer with ADB: `adb install CueFrame-v1.2.0.apk`.
+You can also install from a computer with ADB: `adb install CueFrame-v1.3.0.apk`. If Android refuses to update an older build because of a signature mismatch, uninstall the old version first (that deletes CueFrame's local queue and copied videos, not anything on TikTok).
 
 ---
 
@@ -93,50 +99,55 @@ You can also install from a computer with ADB: `adb install CueFrame-v1.2.0.apk`
 
 ### TikTok account card
 
-The card at the top of the app shows either **Not signed in** with a **Sign in to TikTok** button, or **@yourhandle** with your display name and **Sign out of TikTok**.
+The card at the top shows either **Not signed in** with **Sign in to TikTok**, or **@yourhandle** with your display name and **Sign out of TikTok**.
 
 - **Sign in** opens TikTok's real login page inside CueFrame. CueFrame never renders its own password form and never receives your password.
-- TikTok's web login may show a *Get the full app experience* sheet — tap **Not now** to reach the login options.
-- Use **Use phone / email / username**. Google / Facebook / Apple sign-in inside an embedded browser may not complete; CueFrame has not verified those paths.
-- CueFrame reads the handle and display name that TikTok embeds in the signed-in page, and stores them locally. It also keeps TikTok's cookies in CueFrame's own WebView cookie jar, so the next app launch stays signed in.
-- **Sign out** clears the stored handle/display name and removes CueFrame's WebView cookies. It does not sign you out of the TikTok app and does not touch your queue or tag list.
-- **The signed-in account here is for display/profile in CueFrame.** Posting still happens through the TikTok app and uses whichever account is signed in there. Check that the TikTok app is on the account you want.
-- CueFrame does **not** use TikTok's official Login Kit (no developer client key/secret is configured) and does **not** access direct messages, contact lists, followers or the TikTok API.
+- TikTok's web login may show a *Get the full app experience* sheet — tap **Not now** to reach the login options. Use **Use phone / email / username**; social sign-in inside an embedded browser was not verified.
+- CueFrame reads the handle and display name TikTok embeds in the signed-in page and stores them locally. TikTok's cookies stay in CueFrame's own WebView cookie jar.
+- **This sign-in is now the posting account.** CueFrame uses the same cookies to open TikTok Studio and upload scheduled videos. It does not use the TikTok app's signed-in account for automatic posts.
+- **Sign out** clears the stored handle/name and removes CueFrame's WebView cookies. It does not sign you out of the TikTok app or touch your queue/list. Scheduled posts then fail safely because they need a signed-in account.
+- CueFrame does **not** use TikTok's official Login Kit or developer API, and does not access DMs, contacts or followers.
 
 ### AI Studio
 
-- **Caption topic (optional)** — type a short phrase such as `morning coffee`. If left blank, CueFrame uses your current caption text (when it was not just generated), then the video filename, then `today`.
-- **Vibe** — *Surprise me* picks a random template family; otherwise choose *Chill*, *Fun*, *Hype* or *Aesthetic*.
-- **AI Captioner** — builds a caption from one of 16 local templates, your topic, an emoji, and three hashtags (vibe-based plus keyword-based where possible). It replaces the caption field. Press it repeatedly for variations; edit the result freely before saving.
-- **AI Tag** — with a saved tag list, shuffles the list and appends 1–3 random `@handles` on a new line. If the caption still ends with the previous auto-tag block, the new press replaces that block instead of piling tags up. If there is no tag yet, CueFrame opens the tag-list manager.
-- **People to tag / Add people** — opens the tag-list manager. Type a TikTok username (with or without `@`), then **Add**. Handles are validated (2–24 letters, numbers, `.` or `_`), de-duplicated case-insensitively and limited to 100. Tap **×** to remove a name. The list is stored only on this phone.
-- **AI Captioner is an on-device idea engine, not a large language model.** It uses templates + your words and runs locally with no API key or network. **AI Tag only uses the list you add**; it does not read TikTok friends, contacts or DMs.
+- **Caption topic (optional)** — a short phrase such as `morning coffee`. If blank, CueFrame uses the current caption (when not just generated), then the video filename, then `today`.
+- **Vibe** — *Surprise me* picks a random template family; or choose *Chill*, *Fun*, *Hype* or *Aesthetic*.
+- **AI Captioner** — builds a caption from 16 local templates, your topic, an emoji and three hashtags. Press repeatedly for variations; edit freely before saving.
+- **AI Tag** — shuffles your saved people and appends 1–3 random `@handles`. Pressing again replaces the previous auto-tag block. If there is no tag yet, the tag-list manager opens.
+- **People to tag / Add people** — type a TikTok username (with or without `@`), then **Add**. Handles are validated (2–24 letters, numbers, `.` or `_`), de-duplicated case-insensitively, limited to 100. Stored only on the phone.
+- **AI Captioner is template-based, not a large language model.** **AI Tag only uses your list** — no contacts, DMs or follower scraping.
 
 ### Composer
 
-- **01 Video** — tap *Choose a video*. The copy is stored in CueFrame's app-private `files/videos` folder. Formats: `.mp4`, `.mov`, `.m4v`, `.webm`, `.avi`; maximum 1 GB.
-- **02 Caption** — up to 4,000 characters with a live counter. The caption is sent with the share intent and copied to the clipboard when you open TikTok.
-- **03 Timing** — local date/time picker and quick presets. CueFrame requires a time at least two minutes ahead.
-- **Schedule post** — validates, stores the post and registers the alarm. If notifications are not allowed yet, CueFrame asks for permission and shows what to do.
+- **01 Video** — *Choose a video*. The copy is stored in CueFrame's app-private `files/videos` folder. Formats: `.mp4`, `.mov`, `.m4v`, `.webm`, `.avi`; maximum 1 GB. H.264 MP4 is the safest choice.
+- **02 Caption** — up to 4,000 characters with a live counter. CueFrame writes it into TikTok Studio's caption editor and verifies the text before posting.
+- **03 Audience** — **Everyone**, **Friends** (Friends / followers you follow back in TikTok Studio) or **Only you**. CueFrame sets TikTok Studio's “Who can see this post” dropdown and verifies the value.
+- **04 Timing** — local date/time picker and presets. Scheduling requires a time at least two minutes ahead and a signed-in TikTok account.
+- **Schedule post** — stores the post, remembers the current TikTok handle, registers the alarm and starts the waiting service. **Posting now uses the data connection**: the video is uploaded to TikTok Studio at the due time.
 - **Save draft** — stores the post on the phone only; no alarm is set.
-- When editing a Draft, Scheduled, Ready or Opened entry, **Saving returns this entry to Drafts**.
 
 ### Queue
 
-Tabs: **All / Drafts / Scheduled / Sent** with live counts. Each card shows its state, time, caption, filename and duration/size where available.
+Tabs: **All / Drafts / Scheduled / Done** with live counts. The **Done** tab holds published, failed and needs-review results (and legacy opened posts). Each card shows its state, time, caption, filename, duration/size and audience where available.
 
 | State | Meaning | Actions |
 |---|---|---|
-| **Draft** | Saved on this phone only. Nothing was sent to TikTok. | Edit, Open TikTok now, Delete |
-| **Scheduled** | Waiting for its alarm. Keep the phone on; do not force-stop CueFrame. | Edit, Open TikTok now, Cancel |
-| **Ready to post** | The cue fired. This entry is due now. | Open TikTok, Snooze 5 min, Edit, Remove |
-| **Opened in TikTok** | CueFrame opened TikTok's editor with the video and caption. CueFrame cannot confirm whether you tapped Post. | Open TikTok again, Edit, Remove |
-| **Missed** | The due time passed by more than five minutes while the phone was off or CueFrame could not run. Nothing was sent to TikTok. | Open TikTok, Edit, Remove |
+| **Draft** | Saved on this phone only. Nothing was sent to TikTok. | Edit, Delete |
+| **Scheduled** | Waiting for its exact alarm; the foreground service is ready. | Edit, Post now, Cancel |
+| **Posting to TikTok** | CueFrame is uploading/writing/pressing Post. You cannot edit or cancel this state. | *(none — wait for a result)* |
+| **Posted to TikTok** | TikTok Studio confirmed *Video published*. | View on TikTok (if a link was captured), Delete |
+| **Couldn't post** | CueFrame stopped before pressing Post — e.g. not signed in, no connection, TikTok changed the page, or the upload failed. Nothing was published, so retrying is safe. | Retry now, Edit, Delete |
+| **Needs review** | Post was clicked but CueFrame could not confirm the result, or the app was killed mid-post. Check your TikTok profile before trying again. | View on TikTok (if linked), Try again (with a duplicate warning), Delete |
+| **Ready to post** (fallback / legacy) | The manual-cue path: Android refused the background uploader start, or an old v1.2 entry. | Open TikTok, Snooze 5 min, Edit, Remove |
+| **Opened in TikTok** (legacy) | A v1.2 entry was handed to the TikTok app; CueFrame could not confirm the final tap. | Open TikTok again, Edit, Remove |
+| **Missed** | The due moment was more than five minutes ago while CueFrame could not run. Nothing was posted. | Post now, Open TikTok (legacy), Edit, Remove |
 
-- **Cancel** on a Scheduled card returns it to Drafts and removes the alarm; nothing is sent to TikTok.
-- **Snooze 5 min** on a Ready card re-arms the alarm five minutes later.
-- **Remove / Delete** deletes the local entry and copied video. It never deletes anything from TikTok.
-- **Open TikTok now** on a Draft or Scheduled card does the hand-off immediately. For a Scheduled card, a failed attempt (for example, TikTok not installed) leaves the future alarm in place.
+- **Cancel** on a Scheduled card returns it to Drafts and removes the alarm; nothing is sent to TikTok. It is blocked while Posting.
+- **Post now** / **Retry now** sends the entry to the uploader immediately (cancels its old alarm). Scheduling or retrying requires a signed-in TikTok account.
+- **Try again** on **Needs review** first confirms: *“CueFrame couldn't confirm the last attempt. Check your TikTok profile first — retrying might create a duplicate post.”*
+- **Delete / Remove** deletes only CueFrame's local entry and copied video. It never deletes anything from TikTok, and is blocked while Posting.
+- **Scheduling keeps CueFrame's foreground service alive** with a persistent *Posting status* notification until the due time (and while posting). Android requires this to treat the upload as a user-visible task. A partial wake lock is held **only during the upload**.
+- **Posted to TikTok** is based on TikTok Studio's own confirmation (*Video published* / its content page). A direct video link is saved only when the new Studio row can be matched to the caption; otherwise the card still says Posted. Check your TikTok profile for the final word. TikTok may place a new post “under review”.
 
 ---
 
@@ -145,79 +156,92 @@ Tabs: **All / Drafts / Scheduled / Sent** with live counts. Each card shows its 
 | | |
 |---|---|
 | Phone | Android 8.0 or newer (API 26+) |
-| TikTok | The TikTok app installed and signed in to the account you want to post with |
-| Internet | Needed for the optional in-app TikTok sign-in page (TikTok itself is loaded); everything else in CueFrame works without a CueFrame server |
-| Notifications | Allowed for CueFrame, so the cue can reach you |
-| Alarms & reminders | Allowed for minute-accurate cues; otherwise Android may run late |
+| TikTok account | **Sign in to TikTok inside CueFrame before scheduling.** This web session is the account that uploads to TikTok Studio. The TikTok app is optional for automatic posting (needed only for viewing posts through the legacy manual path). |
+| Internet | Required for TikTok sign-in and for uploading the video to TikTok Studio at the due time. Nothing in the queue, tag list or AI Studio is sent to a CueFrame server. |
+| Notifications | Allowed for CueFrame, for the ongoing Posting status, the result notification, and the legacy manual cue. |
+| Alarms & reminders | Allowed for minute-accurate scheduling; otherwise Android may run late. |
+| Background | Keep CueFrame running around the due time; exclude it from aggressive battery optimisation and don't force-stop it while posting. |
 | Download | A browser or file manager that can install an APK |
 
 Permissions requested by the Android app:
 
 | Permission | Why |
 |---|---|
-| `INTERNET` | Loads TikTok's own login page inside CueFrame. CueFrame has no backend and does not upload your queue, videos or tag list. |
-| `POST_NOTIFICATIONS` | To show the “Time to post on TikTok” cue. |
+| `INTERNET` | Loads TikTok's own login page and TikTok Studio inside CueFrame's WebView, and uploads scheduled videos/posts to the signed-in TikTok account. CueFrame has no backend. |
+| `POST_NOTIFICATIONS` | Ongoing posting status, result notifications and the legacy manual cue. |
 | `SCHEDULE_EXACT_ALARM` | To fire at the minute you chose. CueFrame falls back to approximate timing when this is off. |
-| `USE_FULL_SCREEN_INTENT` | Lets Android show the cue on a locked/off screen where its policy allows. |
-| `RECEIVE_BOOT_COMPLETED` | Re-arms future alarms after a reboot or app update. |
-| `VIBRATE` | Vibrates the cue notification. |
+| `USE_FULL_SCREEN_INTENT` | Lets Android show the legacy manual cue on a locked/off screen where policy allows. |
+| `RECEIVE_BOOT_COMPLETED` | Re-arms future alarms and restarts waiting for scheduled posts after a reboot or app update. |
+| `VIBRATE` | Vibrates the high-priority cue/result notifications. |
+| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC` | Runs the scheduled uploader as a user-visible `dataSync` foreground service while waiting and posting. |
+| `WAKE_LOCK` | Holds a partial wake lock only while an upload is in flight so the CPU does not sleep through the upload. |
 
-CueFrame does **not** request contacts, storage, location or account-manager access. It filters its package lookups to TikTok in the manifest (`<queries>`), as Android 11+ requires. The only network destination CueFrame itself opens is `tiktok.com` for login; share-intent content goes only to the TikTok app you open.
+CueFrame does **not** request contacts, storage, location or account-manager access. Its network traffic goes to `www.tiktok.com` (login and Studio) and TikTok's own CDN/static hosts loaded by those pages. The manifest filters package lookups to TikTok (`<queries>`) for the legacy share path.
 
 ---
 
 ## Limits & honest notes
 
-- **You must tap Post in TikTok.** Android does not allow CueFrame to press the button for you. CueFrame never calls a TikTok API and cannot read your account.
-- **TikTok sign-in is a web login, not the official developer API.** It runs TikTok's own mobile login page inside a WebView and reads the public profile data that TikTok shows there. TikTok may challenge the login, change the page, or require verification; if it changes, sign-in detection may need updating. Social sign-in buttons were not verified; phone/email/username is the tested path.
-- **The signed-in CueFrame account is not the TikTok app account.** Signing in inside CueFrame shows your profile on the card. The hand-off still opens the TikTok app's own editor and uses whichever account is signed in there. Make sure that account is the one you want to post from.
-- **No automatic contacts.** CueFrame has no access to your TikTok DMs, friends, followers or phone contacts. AI Tag only uses the **People to tag** list you add yourself.
-- **@handles are caption text.** AI Tag appends `@username` strings to the caption. Whether TikTok turns them into clickable mentions depends on TikTok's editor and the account; verify the mentions in TikTok before tapping Post. Do not tag people who have not agreed to be mentioned.
-- **AI Captioner is template-based.** It is an on-device idea generator (16 templates, five vibe choices, topic keywords and hashtags), not a large language model. It makes no network request and has no API key. Edit its output before posting.
-- **TikTok's own share screen does the rest.** CueFrame sends the video and caption using Android's standard `ACTION_SEND` intent. The audience/sounds/other editing options are chosen inside TikTok. TikTok may change how it handles shared videos in a future version.
-- **What CueFrame cannot confirm.** After opening TikTok it marks the entry *Opened in TikTok*. It cannot tell whether you tapped Post or backed out; check TikTok before sending the same entry again.
-- **Timing depends on Android.** With *Alarms & reminders* allowed, CueFrame uses `setExactAndAllowWhileIdle`. If that permission is off, it falls back to approximate timing. Do Not Disturb, battery savers or aggressive OEM task killers can also delay or hide the cue. Keep the phone on and consider excluding CueFrame from battery optimisation.
-- **If the moment is missed by more than five minutes**, the entry becomes *Missed* and is not sent automatically later.
-- **One video per entry, up to 1 GB.** CueFrame copies the file and reads its metadata with Android's `MediaMetadataRetriever`; it does not transcode. H.264 MP4 is the safest choice.
-- **No automatic caption retry.** The caption is sent as `EXTRA_TEXT` and copied to the clipboard. If TikTok does not prefill it, paste it into TikTok's caption field (long-press → Paste).
-- **No analytics or CueFrame backend.** The queue, tag list and account display name are local. The TikTok login page loads in WebView; that page belongs to TikTok.
-- **Android only** for the APK. The Windows app remains source-only in this repo. See below.
+- **This is UI automation of TikTok Studio, not a TikTok API.** CueFrame loads TikTok's real Studio page in a WebView, puts the video into its real file input, writes the caption through its editor, selects its real visibility option and clicks its real **Post** button. TikTok can change the page, require verification, rate-limit uploads or block automated sessions at any time. If the page changes, the automation may need updating.
+- **The web sign-in is the posting account.** Signing in inside CueFrame is no longer only for displaying a profile: it is the session used to post. Keep it signed in and do not sign in again as a different account while a post is Scheduled — CueFrame checks the handle and fails the post safely if it changed.
+- **TikTok sign-in is a web login, not the official developer API.** TikTok may challenge the login, change the page or require verification. Phone/email/username is the tested path; social sign-in buttons inside the embedded page were not verified.
+- **The TikTok app account is not used for automatic posting.** CueFrame uploads through its own signed-in WebView session. If you want to see the result in the TikTok app, use the same account there.
+- **Caption handling.** CueFrame inserts the caption into TikTok Studio's editor and checks the editor contains the same text before posting. TikTok may still display, attach or interpret hashtags/mentions in its own way. AI Tag handles are caption text.
+- **Audience handling.** CueFrame sets **Who can see this post** to Everyone / Friends / Only you and verifies the control. Other Studio options are left at defaults: sounds, cover, location, playlists, high-quality uploads, content checks, comments and “When to post” are not changed by CueFrame. Audience labels and availability can vary by account/region.
+- **What “Posted to TikTok” means.** It means TikTok Studio confirmed the post: CueFrame saw its content page or *Video published* message. CueFrame cannot guarantee public availability — TikTok may put the video under review or remove it. A video link is saved only when the new Studio row can be matched to the caption within about 15 seconds; otherwise there is no **View on TikTok** button, but the post is still recorded.
+- **What “Needs review” means.** CueFrame pressed Post (or the app was killed mid-post) and could not confirm the result. Checking your TikTok profile first is essential; pressing **Try again** can create a duplicate. CueFrame will not retry it automatically.
+- **No automatic retry loop.** A failed post stays **Couldn't post** until you press **Retry now** or edit/reschedule it. Signing in again after an expired session requires you to return to the account card and press **Sign in to TikTok**.
+- **If the process is stopped mid-post** (force-stop, crash, reboot), the next launch marks the entry **Needs review**. Nothing is posted automatically on that launch.
+- **Timing depends on Android.** With *Alarms & reminders* allowed, CueFrame uses an exact alarm and keeps a foreground service waiting. If Android refuses the background service start, it falls back to a manual-cue notification (the legacy **Ready to post** state). Aggressive OEM task killers, battery savers or a dead battery can still stop a post; exclude CueFrame from battery optimisation and keep the phone charged.
+- **Keep the screen/CPU usable around the due time.** CueFrame waits with a foreground service and holds a partial wake lock during the upload, but Android/OEM battery management may still suspend network access. The persistent notification must stay visible while CueFrame is waiting/posting.
+- **If the moment is missed by more than five minutes** (for example the phone was off), the entry becomes **Missed** and is not posted later automatically. Use **Post now** after checking the time.
+- **One video per entry, up to 1 GB locally.** CueFrame copies the file and reads metadata with Android's `MediaMetadataRetriever`; it does not transcode. TikTok Studio's own limits (currently up to 30 GB, 60 minutes, and its accepted formats) still apply. H.264 MP4 is the safest choice.
+- **No analytics or CueFrame backend.** The queue, videos, tag list, account name and post history stay on the phone. The TikTok login and Studio pages load from TikTok, and the video is uploaded to TikTok at the scheduled moment.
+- **Android only for the APK.** The Windows app remains source-only in this repo (see below).
 
 ---
 
 ## Security & privacy
 
-- **TikTok sign-in runs on TikTok's page.** CueFrame never creates a password field and never sees or stores your password. The login page is loaded over HTTPS directly from `tiktok.com`. CueFrame does not modify the login form; after TikTok renders a signed-in page it runs a small read-only check to pick up the handle and display name shown there.
-- **Local account data.** After a successful sign-in CueFrame stores your handle and display name in app-private `SharedPreferences`. TikTok's session cookies live in CueFrame's own WebView cookie jar, separate from your browser. **Sign out of TikTok** clears both the account state and CueFrame's WebView cookies.
-- **Internet permission exists only for that login page.** CueFrame has no server, no analytics, no third-party SDKs, no ads and no remote account. Queue data, videos, tag list and settings stay on the phone.
+- **TikTok sign-in runs on TikTok's page.** CueFrame never creates a password field and never sees or stores your password. The login page loads over HTTPS directly from `tiktok.com`; CueFrame reads the handle/display name TikTok renders after sign-in.
+- **Local account data.** CueFrame stores your handle/display name in app-private `SharedPreferences`. TikTok's session cookies live in CueFrame's own WebView cookie jar, separate from your browser. **Sign out of TikTok** clears both the account state and CueFrame's WebView cookies.
+- **Automatic posting reuses that session.** The uploader runs in a WebView owned by `AutoPostService`, sets a desktop user agent, and loads `https://www.tiktok.com/tiktokstudio/upload` with CueFrame's own cookies. It does not extract the cookies into another app or a server.
+- **Cross-origin isolation header.** TikTok Studio's uploader needs `SharedArrayBuffer`. CueFrame's `TikTokStudioProxy` fetches **only the Studio upload document** with the WebView cookie jar, adds `Document-Isolation-Policy: isolate-and-require-corp`, writes any rotated `Set-Cookie` headers back to the WebView cookie jar, and returns the page to the WebView. Other requests are left to WebView. The AndroidX WebKit cross-origin-isolation allowlist (`https://www.tiktok.com`) enables the feature. This is a compatibility workaround for TikTok's own page, not a CueFrame server.
+- **Nothing exposed to other apps.** `LoginActivity`, `PostActivity`, `AutoPostService`, the alarm receiver, the boot receiver's filters and the video content provider are not exported. The boot receiver only listens for the system `BOOT_COMPLETED` / `MY_PACKAGE_REPLACED` broadcasts. Videos can be read by other apps only through a temporary read grant attached to a share intent; the auto-poster supplies the URI directly to its own WebView.
 - **The tag list is yours.** Handles are stored locally in `SharedPreferences` and never sent to a CueFrame service. AI Captioner and AI Tag run locally.
-- **Nothing exposed to other apps.** `LoginActivity`, `PostActivity`, the alarm receiver and the video content provider are not exported. The boot receiver only listens for the system's `BOOT_COMPLETED` / `MY_PACKAGE_REPLACED` broadcasts. Videos can be read only through a temporary read grant attached to a share intent.
-- **Private storage.** The queue and tag list are in app-private `SharedPreferences`; copied videos are in app-private `files/videos`. Uninstalling CueFrame deletes them.
+- **Private storage.** Queue and tag list are in app-private `SharedPreferences`; copied videos are in app-private `files/videos`. Uninstalling CueFrame deletes them.
+- **Debugging disabled in release.** Release builds do not enable WebView remote debugging. The debug upload probe used during development is not in the release UI.
 - **File picker.** CueFrame reads only the one video you choose through Android's document picker, then copies it into its own storage. It declares no broad storage permission.
+- **Third-party code.** The Android app bundles AndroidX WebKit (`androidx.webkit:webkit:1.18.0`) for the cross-origin-isolation allowlist. Everything else uses the Android platform SDK. The Windows source uses Flask and Playwright as described in its own files.
 
 ---
 
 ## Build from source (Android)
 
-The Android project is in [`android/`](android/) and uses Java + the platform SDK (no third-party app libraries).
+The Android project is in [`android/`](android/) and uses Java, the platform SDK and AndroidX WebKit.
 
 ```powershell
 cd android
 gradlew.bat assembleDebug
 ```
 
-Open the `android` folder in Android Studio for a full IDE build. The project uses `compileSdk 37`, `buildToolsVersion 36.0.0`, `minSdk 26` and `targetSdk 33`, with Gradle 9.9.1 via the included wrapper. The release APK is zipaligned and signed with CueFrame's release key; the key is kept out of this repository. Debug builds use the standard Android debug key.
+Open the `android` folder in Android Studio for a full IDE build. The project uses `compileSdk 37`, `buildToolsVersion 36.0.0`, `minSdk 26`, `targetSdk 33`, `versionCode 5`, `versionName 1.3.0`, Gradle 9.9.1 and `androidx.webkit:webkit:1.18.0`. The release APK is zipaligned and signed with CueFrame's release key; the key is kept out of this repository. Debug builds use the standard Android debug key.
 
 | Android source | Purpose |
 |---|---|
-| `MainActivity.java` | WebView host, `@JavascriptInterface` bridge, video picker/import, queue actions, notification permission, exact-alarm settings, account card bridge, tag-list bridge. |
+| `MainActivity.java` | Local UI WebView host, `@JavascriptInterface` bridge, video picker/import, queue actions, notification/exact-alarm permissions, account card bridge, tag-list bridge, `autoPostNow` / `openLink` bridge methods. |
 | `LoginActivity.java` | In-app TikTok login WebView, signed-in handle/nickname detection, cookie handling. |
-| `TikTokAccountStore.java` | Local handle/display-name storage for the account card. |
-| `Post.java`, `PostStore.java` | Local post model and SharedPreferences-backed queue; copied-video cleanup; tag-list validation/storage. |
-| `AlarmScheduler.java`, `ReminderReceiver.java`, `BootReceiver.java` | Exact alarm registration, due cue, missed detection, reboot/update re-arming. |
-| `NotificationHelper.java` | High-priority “Time to post on TikTok” notification with an Open TikTok action. |
-| `TikTokShare.java`, `CueVideoProvider.java`, `PostActivity.java` | Android share intent to TikTok, read-granted `content://` video provider, hand-off activity. |
-| `assets/www/index.html` | The on-device UI (HTML/CSS/JS) loaded locally by WebView: composer, account card, AI Studio, tag manager, queue. |
+| `TikTokAccountStore.java` | Local handle/display-name storage for the account card and scheduled account checks. |
+| `Post.java`, `PostStore.java` | Local post model (states, privacy, account, message, link, publishedAt) and SharedPreferences queue; interrupted-post recovery; copied-video cleanup; tag-list validation/storage. |
+| `AlarmScheduler.java`, `ReminderReceiver.java`, `BootReceiver.java` | Exact alarm registration, due hand-off to the foreground poster (manual cue fallback), missed detection, reboot/update re-arming. |
+| `AutoPostService.java` | Foreground `dataSync` service: waits for scheduled posts, queues Post now, drives the uploader, acquires a partial wake lock while uploading, records Posted/Failed/Needs review, sends progress/result notifications. |
+| `TikTokAutoPoster.java` | Service-owned WebView: desktop UA, cookie jar, `onShowFileChooser` with the app video URI, TikTok Studio isolation proxy, injected automation script, JS bridge (`stage`, `clicked`, `done`), timeout and load-error recovery. |
+| `TikTokStudioProxy.java` | Fetches only the TikTok Studio upload document with the WebView cookies, adds `Document-Isolation-Policy: isolate-and-require-corp`, writes rotated cookies back to the jar. |
+| `WebViewIsolation.java` | AndroidX WebKit allowlist helper for `https://www.tiktok.com`. |
+| `NotificationHelper.java` | Channels and notifications: low-priority ongoing Posting status, high-priority result with optional View on TikTok action, legacy Time to post on TikTok cue. |
+| `TikTokShare.java`, `CueVideoProvider.java`, `PostActivity.java` | Legacy manual share-intent path to TikTok, read-granted `content://` video provider, hand-off activity. `CueVideoProvider` now also supplies the video to TikTok Studio's file chooser. |
+| `assets/www/index.html` | The on-device UI (HTML/CSS/JS): composer, account card, AI Studio, tag manager, audience selector, queue states/actions. |
+| `assets/www/tiktok_auto.js` | The TikTok Studio DOM orchestrator (wait for uploader → file chooser → upload → caption → audience → Post → confirmation → optional link capture). |
 | `res/` | App icon, notification icon, colors, strings and themes. |
 
 ---
@@ -230,15 +254,19 @@ Unlike the Android APK, the Windows version is a desktop source download — it 
 
 ---
 
-## Verified behaviour (v1.2.0)
+## Verified behaviour (v1.3.0)
 
-- **Android APK built and signed**: `CueFrame-v1.2.0.apk`, versionName `1.2.0`, versionCode `4`; `apksigner verify` passes with v2 and v3 signatures.
-- **TikTok sign-in screen**: `Sign in to TikTok` opens TikTok's own `Log in | TikTok` page inside CueFrame. The phone/email/username form loads (phone field and tabs visible).
-- **Account detection**: using a signed-in TikTok session (cookies temporarily transferred to the emulator WebView for testing), CueFrame read the profile, closed the login screen, displayed the TikTok handle/display name on the account card, and **Sign out of TikTok** cleared the account state. Cookies were also removed from CueFrame's WebView.
-- **AI Captioner**: with topic `morning coffee` and the Chill vibe, three successive presses produced three different captions, all containing the topic and three hashtags. No page or console errors.
-- **AI Tag**: added four test usernames through the **People to tag** manager; invalid input and duplicates were rejected; native storage persisted the list across a page reload. Six presses of **AI Tag** produced five distinct 1–3-handle mixes, and each press replaced the previous auto-tag block (no accumulation).
-- **v1.1 base flows** (previously verified and still present): video picker → draft → edit → schedule → registered `RTC_WAKEUP` alarm → cue notification → TikTok share hand-off. The v1.2.0 release APK was installed and launched; Android 17 (API 37) emulator.
+- **Android APK built and signed**: `CueFrame-v1.3.0.apk`, versionName `1.3.0`, versionCode `5`, 1,089,217 bytes; `apksigner verify` passes with v2 and v3 signatures. SHA-256 `1d7325c95885932a39eaea1c710d8515cd6687420ef8e0a6475abad1e8fa7af9`.
+- **Live TikTok Studio upload in CueFrame's WebView** (development, Android 17 / API 37 emulator, real TikTok account): TikTok Studio reported **Uploaded（50.11KB）** for a 51,318-byte MP4 supplied through Android's `onShowFileChooser` from the app's `content://` video provider. The caption was written through the real Draft.js editor (49/4000 counter), the audience dropdown was set to **Only you** and verified, the enabled **Post** button was clicked, and TikTok Studio moved to `/tiktokstudio/content` showing **Video published** with the caption. This live run was driven through Chrome DevTools while developing the same DOM steps that `tiktok_auto.js` automates; the test account's web session expired immediately afterwards.
+- **Unattended service failure path** (same emulator, real TikTok Studio page with an expired session): `Post now` → foreground service → **Posting to TikTok** → TikTok Studio upload page redirected to TikTok's login page → **Couldn't post** with *“TikTok isn't signed in…”*; the stale account state was cleared; notification **CueFrame couldn't post** appeared. The live foreground notification **“Posting to TikTok: …”** and the low-priority **Posting status** channel were observed.
+- **Scheduled alarm while CueFrame was in the background**: an exact alarm fired with the app backgrounded (Home screen), started/continued the foreground service, changed the card to **Posting to TikTok**, loaded TikTok Studio, reached the signed-out result above, sent the failure notification and stopped the service. A partial wake lock is acquired for the upload.
+- **Interrupted post recovery**: force-stopping the app mid-Posting, then relaunching, changed the card to **Needs review** with the “CueFrame stopped while posting this video…” warning. **Try again** displayed the duplicate-post confirmation before doing anything.
+- **Queue UI in the real WebView**: Scheduled (with audience label, Edit / Post now / Cancel), Posting, Posted to TikTok (View on TikTok / Delete, “Posted just now”), Couldn't post (Retry now / Edit / Delete) and Needs review (View on TikTok if linked / Try again / Delete) were rendered and their bridge calls exercised. View on TikTok hands a validated `https://…tiktok.com` link to Android's `ACTION_VIEW`. The emulator opened its Chrome first-run screen instead of TikTok; a successful external hand-off was not verified here.
+- **No-sign-in guard**: Retry/Post now without a signed-in account returns *“Sign in to TikTok first so CueFrame can post for you.”* and leaves the card unchanged.
+- **v1.2 base flows retained**: TikTok web sign-in screen/account card, AI Captioner, AI Tag, tag manager, video import, drafts, alarm scheduling, boot/update re-arming and legacy share path.
 - **Windows suite**: 26/26 tests pass.
+
+**Not verified / limitations of the v1.3 test pass:** a complete unattended post from the foreground service through a valid TikTok session was not repeated after the test account's web session expired. The live post was confirmed only while the same uploader WebView was being driven via DevTools. The signed release APK installed on the API 37 emulator with the correct `versionName 1.3.0` / `versionCode 5` metadata and rendered its v1.3 UI; that emulator was severely CPU-starved (load average above 15, Chrome itself ANR-ing), so first-launch focus events timed out with an ANR dialog during the release smoke test. The same UI and flows were exercised on the debug build of the same code. A real-device test, accounts with extra verification/challenges, screen-off execution, and a successful external View on TikTok hand-off remain for the user to verify. Treat v1.3 as a working automation of TikTok Studio's current flow, not a guarantee against TikTok page changes or account challenges.
 
 ---
 
@@ -246,9 +274,9 @@ Unlike the Android APK, the Windows version is a desktop source download — it 
 
 | Path | Purpose |
 |---|---|
-| `android/` | Android APK source, Gradle wrapper, local WebView UI. |
+| `android/` | Android APK source, Gradle wrapper, local WebView UI and automation scripts. |
 | `docs/index.html` | Public GitHub Pages landing/download site for the APK. |
-| `docs/android-hero.png`, `docs/android-ai.png`, `docs/android-queue.png`, `docs/android-notification.png` | Android app screenshots (demo account) and the real cue notification. |
+| `docs/android-hero.png`, `docs/android-ai.png`, `docs/android-queue.png` | Android app screenshots from development builds. |
 | `docs/screenshot.png` | Screenshot of the Windows desktop source. |
 | `app.py`, `scheduler.py`, `tiktok_poster.py` | Windows desktop app (Chrome/TikTok Studio automation). |
 | `templates/`, `static/` | Windows desktop web UI. |

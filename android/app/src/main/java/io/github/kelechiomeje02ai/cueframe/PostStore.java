@@ -163,6 +163,22 @@ public final class PostStore {
         return clean;
     }
 
+    /** A post left mid-upload by a killed process has an unknown result on TikTok. */
+    public void recoverInterrupted() {
+        synchronized (LOCK) {
+            List<Post> posts = load();
+            boolean changed = false;
+            for (Post post : posts) {
+                if (Post.POSTING.equals(post.state)) {
+                    post.state = Post.REVIEW;
+                    post.message = "CueFrame stopped while posting this video. Check your TikTok profile before trying again.";
+                    changed = true;
+                }
+            }
+            if (changed) write(posts);
+        }
+    }
+
     /** Delete copied videos no longer referenced by a queue entry or an in-progress pick. */
     public void cleanupVideos(Set<String> pendingIds) {
         Set<String> keep = new HashSet<>();

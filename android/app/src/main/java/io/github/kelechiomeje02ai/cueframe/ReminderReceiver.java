@@ -18,14 +18,18 @@ public class ReminderReceiver extends BroadcastReceiver {
         cueOrMiss(context, store, post);
     }
 
-    /** Move a scheduled post to Due, or to Missed when the moment has already passed. */
+    /**
+     * At the scheduled moment, start the automatic TikTok Studio poster in its foreground
+     * service. If Android refuses that background service start, fall back to the manual cue.
+     */
     static void cueOrMiss(Context context, PostStore store, Post post) {
         long now = System.currentTimeMillis();
         if (now > post.dueAt + GRACE_MS) {
             post.state = Post.MISSED;
             store.save(post);
             NotificationHelper.notifyMissed(context, post);
-        } else {
+        } else if (!AutoPostService.postNow(context, post.id)) {
+            // Fallback only: open TikTok with the video and caption ready for a final tap.
             post.state = Post.DUE;
             store.save(post);
             NotificationHelper.notifyCue(context, post);

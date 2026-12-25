@@ -139,7 +139,11 @@
 
     .post { padding: 14px 14px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 17px; }
     .post.state-due { border-color: rgba(255, 106, 61, 0.4); background: linear-gradient(180deg, #1b1715, #15171a); }
+    .post.state-posting { border-color: rgba(255, 106, 61, 0.4); background: linear-gradient(180deg, #1b1715, #15171a); }
     .post.state-sent { opacity: 0.87; }
+    .post.state-published { opacity: 0.94; }
+    .post.state-failed { border-color: rgba(255, 210, 138, 0.28); }
+    .post.state-review { border-color: rgba(255, 210, 138, 0.4); }
     .post-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .state-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.055); color: #cfcac3; font-size: 0.63rem; font-weight: 700; letter-spacing: 0.04em; white-space: nowrap; }
     .state-chip::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: 0.85; }
@@ -147,8 +151,14 @@
     .state-scheduled .state-chip { color: #ffb39b; background: rgba(255, 106, 61, 0.11); }
     .state-due .state-chip { color: var(--accent-ink); background: var(--accent); }
     .state-due .state-chip::before { background: var(--accent-ink); }
+    .state-posting .state-chip { color: var(--accent-ink); background: var(--accent); }
+    .state-posting .state-chip::before { background: var(--accent-ink); animation: cf-pulse 1s ease-in-out infinite; }
+    .state-published .state-chip { color: var(--ok); background: rgba(142, 224, 169, 0.12); }
+    .state-failed .state-chip { color: #ffb39b; background: rgba(255, 106, 61, 0.11); }
+    .state-review .state-chip { color: #ffd28a; background: rgba(255, 210, 138, 0.11); }
     .state-sent .state-chip { color: var(--ok); background: rgba(142, 224, 169, 0.09); }
     .state-missed .state-chip { color: #ffd28a; background: rgba(255, 210, 138, 0.09); }
+    @keyframes cf-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
     .when { color: var(--faint); font-size: 0.68rem; font-variant-numeric: tabular-nums; text-align: right; }
     .post-caption { margin: 9px 0 0; color: #ece8e2; font-size: 0.88rem; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; }
     .post-caption.no-caption { color: var(--faint); font-style: italic; }
@@ -239,7 +249,7 @@
   <section class="hero">
     <p class="eyebrow">Schedule TikTok from your phone</p>
     <h1>Post on cue<span class="dot">.</span></h1>
-    <p class="lede">Pick a video, write the caption, choose a time. <strong>CueFrame cues you</strong> and opens TikTok with the video and caption ready for your final tap.</p>
+    <p class="lede">Pick a video, write the caption, choose a time. At that moment <strong>CueFrame posts it</strong> to TikTok Studio — caption, audience and all. Watch the result in the queue.</p>
     <div class="banner" id="banner" hidden>
       <span class="warn" aria-hidden="true">!</span>
       <div class="banner-copy"><strong id="banner-title"></strong><span id="banner-text"></span></div>
@@ -260,7 +270,7 @@
       <button type="button" class="btn btn-primary" id="account-signin-btn">Sign in to TikTok</button>
       <button type="button" class="btn btn-ghost" id="account-signout-btn" hidden>Sign out</button>
     </div>
-    <p class="account-note">Opens TikTok's own login page inside CueFrame. CueFrame never sees or stores your password. Posting still uses whichever account is signed in to the TikTok app.</p>
+    <p class="account-note">Opens TikTok's own login page inside CueFrame. CueFrame never sees or stores your password. This signed-in session is also what CueFrame uses to upload and post scheduled videos.</p>
   </section>
 
   <section class="card" id="composer" aria-label="Composer">
@@ -283,9 +293,17 @@
     <div class="step"><span class="num">02</span><span>Caption</span></div>
     <textarea id="caption" maxlength="4000" placeholder="Write your TikTok caption…" aria-label="Caption"></textarea>
     <div class="under-field"><span class="hint" style="margin:0">Set the caption, then finish in TikTok.</span><span><span id="count">0</span> / 4,000</span></div>
-    <p class="hint">Audience, sounds and other TikTok options are chosen in TikTok just before you post.</p>
+    <p class="hint">Sounds and other TikTok options are left at TikTok Studio's defaults.</p>
 
-    <div class="step"><span class="num">03</span><span>Timing</span></div>
+    <div class="step"><span class="num">03</span><span>Audience</span></div>
+    <select class="date-field" id="privacy" aria-label="Who can see this post">
+      <option value="everyone">Everyone</option>
+      <option value="friends">Friends</option>
+      <option value="private">Only you</option>
+    </select>
+    <p class="hint">CueFrame sets “Who can see this post” in TikTok Studio before posting.</p>
+
+    <div class="step"><span class="num">04</span><span>Timing</span></div>
     <input class="date-field" id="due" type="datetime-local" aria-label="Post time">
     <div class="chips" aria-label="Quick times">
       <button type="button" class="chip-btn" data-preset="1h">+1 hour</button>
@@ -301,7 +319,7 @@
       <button type="button" class="btn btn-primary" id="schedule-btn">Schedule post →</button>
       <button type="button" class="btn btn-ghost" id="save-btn">Save draft</button>
     </div>
-    <p class="footnote">At the due time CueFrame raises a notification and opens TikTok with your video and caption ready. <strong>You tap Post in TikTok to publish.</strong> Keep TikTok installed and notifications allowed.</p>
+    <p class="footnote">At the due time CueFrame uploads the video to TikTok Studio in the background, writes the caption, sets your audience and presses <strong>Post</strong>. Keep CueFrame running, the phone awake and TikTok sign-in active until the card says <strong>Posted to TikTok</strong>.</p>
   </section>
 
   <section class="ai-card" id="ai-studio" aria-label="AI Studio">
@@ -327,7 +345,7 @@
       <div class="tag-summary-copy"><span class="tag-summary-label">People to tag</span><span class="tag-preview" id="tag-preview">No one yet</span></div>
       <button type="button" class="linkbtn" id="edit-tags-btn">Add people</button>
     </div>
-    <p class="ai-note"><strong>AI Captioner</strong> is a template-based on-device idea generator — no language model, no key, no upload. <strong>AI Tag</strong> randomly picks 1–3 people from your list each press and appends @handles to the caption. Check the mentions in TikTok before posting.</p>
+    <p class="ai-note"><strong>AI Captioner</strong> is a template-based on-device idea generator — no language model, no key, no upload. <strong>AI Tag</strong> randomly picks 1–3 people from your list each press and appends @handles to the caption CueFrame posts. Pick people you actually want to mention.</p>
   </section>
 
   <section class="queue" id="queue" aria-label="Queue">
@@ -339,14 +357,14 @@
       <button type="button" class="tab selected" data-filter="all" role="tab">All <span class="tab-count" data-count="all">0</span></button>
       <button type="button" class="tab" data-filter="draft" role="tab">Drafts <span class="tab-count" data-count="draft">0</span></button>
       <button type="button" class="tab" data-filter="scheduled" role="tab">Scheduled <span class="tab-count" data-count="scheduled">0</span></button>
-      <button type="button" class="tab" data-filter="sent" role="tab">Sent <span class="tab-count" data-count="sent">0</span></button>
+<button type="button" class="tab" data-filter="sent" role="tab">Done <span class="tab-count" data-count="sent">0</span></button>
     </div>
     <div class="queue-list" id="queue-list"></div>
   </section>
 
   <footer class="footer">
-    CueFrame runs on this phone. No CueFrame account and no cloud queue — your posts and tag list stay local.<br>
-    TikTok sign-in uses TikTok's own login page; your video and caption are handed to TikTok only when you tap Open TikTok.
+    CueFrame runs on this phone. No CueFrame account and no cloud queue — your queue and tag list stay local.<br>
+    TikTok sign-in uses TikTok's own login page. Scheduled videos are uploaded to TikTok Studio automatically.
   </footer>
 </div>
 
@@ -385,7 +403,7 @@
     composerTitle: byId('composer-title'), editingHint: byId('editing-hint'), newBtn: byId('new-btn'),
     pickBtn: byId('pick-btn'), pickTitle: byId('pick-title'), pickSub: byId('pick-sub'),
     videoCard: byId('video-card'), videoName: byId('video-name'), videoMeta: byId('video-meta'), replaceBtn: byId('replace-btn'),
-    caption: byId('caption'), count: byId('count'), due: byId('due'), dueHint: byId('due-hint'),
+    caption: byId('caption'), count: byId('count'), due: byId('due'), dueHint: byId('due-hint'), privacy: byId('privacy'),
     error: byId('error'), scheduleBtn: byId('schedule-btn'), saveBtn: byId('save-btn'),
     tabs: byId('tabs'), queueList: byId('queue-list'),
     dialog: byId('dialog-overlay'), dialogTitle: byId('dialog-title'), dialogMessage: byId('dialog-message'),
@@ -418,8 +436,10 @@
   };
 
   const STATE_LABELS = {
-    draft: 'Draft', scheduled: 'Scheduled', due: 'Ready to post', sent: 'Opened in TikTok', missed: 'Missed'
+    draft: 'Draft', scheduled: 'Scheduled', posting: 'Posting to TikTok', published: 'Posted to TikTok',
+    failed: "Couldn't post", review: 'Needs review', due: 'Ready to post', sent: 'Opened in TikTok', missed: 'Missed'
   };
+  const PRIVACY_LABELS = { everyone: 'Everyone', friends: 'Friends', private: 'Only you' };
 
   function native() { return window.CueNative || null; }
   function esc(value) {
@@ -546,12 +566,12 @@
   }
 
   function renderDueHint() {
-    if (!els.due.value) { els.dueHint.textContent = 'Choose when CueFrame should cue you.'; return; }
+    if (!els.due.value) { els.dueHint.textContent = 'Choose when CueFrame should post.'; return; }
     const ms = new Date(els.due.value).getTime();
     if (isNaN(ms)) { els.dueHint.textContent = ''; return; }
     els.dueHint.textContent = ms < Date.now() + 120000
       ? 'Pick a time at least two minutes from now.'
-      : `Cue at ${formatWhen(ms)} · ${relative(ms)}`;
+      : `Post at ${formatWhen(ms)} · ${relative(ms)}`;
   }
 
   function renderSteps() {
@@ -593,11 +613,11 @@
     els.banner.hidden = false;
     if (mode === 'notifications') {
       els.bannerTitle.textContent = 'Notifications are off';
-      els.bannerText.textContent = "Allow them so CueFrame can cue you at the post's due time.";
+      els.bannerText.textContent = "Allow them so CueFrame can tell you when a scheduled post goes out.";
       els.bannerBtn.textContent = 'Allow';
     } else {
       els.bannerTitle.textContent = 'Exact timing is off';
-      els.bannerText.textContent = "Allow 'Alarms & reminders' for minute-accurate cues. Without it Android may run a little late.";
+      els.bannerText.textContent = "Allow 'Alarms & reminders' for on-time posting. Without it Android may run a little late.";
       els.bannerBtn.textContent = 'Enable';
     }
     els.bannerBtn.dataset.mode = mode;
@@ -626,7 +646,7 @@
       els.accountAvatar.textContent = '♪';
       els.accountAvatar.classList.remove('is-signed-in');
       els.accountTitle.textContent = 'Not signed in';
-      els.accountSub.textContent = "Sign in on TikTok's own page to show your profile here.";
+      els.accountSub.textContent = "Sign in on TikTok's own page so CueFrame can post scheduled videos.";
       els.accountSigninBtn.hidden = false;
       els.accountSigninBtn.textContent = 'Sign in to TikTok';
       els.accountSignoutBtn.hidden = true;
@@ -823,7 +843,7 @@
     els.caption.value = next;
     state.lastAutoTags = block;
     renderCount();
-    toast('AI Tag added ' + block + '. Tap again for a different mix.', 4300);
+    toast('AI Tag added ' + block + '. Press again for a different mix.', 4300);
     try {
       els.caption.scrollIntoView({ block: 'center', behavior: 'smooth' });
       els.caption.focus();
@@ -910,8 +930,10 @@
   function groupForFilter(post, filter) {
     if (filter === 'all') return true;
     if (filter === 'draft') return post.state === 'draft';
-    if (filter === 'scheduled') return post.state === 'scheduled' || post.state === 'due' || post.state === 'missed';
-    if (filter === 'sent') return post.state === 'sent';
+    if (filter === 'scheduled') return post.state === 'scheduled' || post.state === 'posting'
+      || post.state === 'due' || post.state === 'missed';
+    if (filter === 'sent') return post.state === 'sent' || post.state === 'published'
+      || post.state === 'failed' || post.state === 'review';
     return true;
   }
 
@@ -919,8 +941,10 @@
     return {
       all: state.posts.length,
       draft: state.posts.filter(p => p.state === 'draft').length,
-      scheduled: state.posts.filter(p => p.state === 'scheduled' || p.state === 'due' || p.state === 'missed').length,
-      sent: state.posts.filter(p => p.state === 'sent').length
+      scheduled: state.posts.filter(p => p.state === 'scheduled' || p.state === 'posting'
+        || p.state === 'due' || p.state === 'missed').length,
+      sent: state.posts.filter(p => p.state === 'sent' || p.state === 'published'
+        || p.state === 'failed' || p.state === 'review').length
     };
   }
 
@@ -938,8 +962,12 @@
   function actionsFor(post) {
     const id = esc(post.id);
     const a = (action, label, cls) => `<button type="button" class="act ${cls || ''}" data-action="${action}" data-id="${id}">${label}</button>`;
-    if (post.state === 'draft') return a('edit', 'Edit') + a('send', 'Open TikTok now', 'strong') + a('delete', 'Delete', 'danger');
-    if (post.state === 'scheduled') return a('edit', 'Edit') + a('send', 'Open TikTok now', 'strong') + a('cancel', 'Cancel');
+    if (post.state === 'draft') return a('edit', 'Edit') + a('delete', 'Delete', 'danger');
+    if (post.state === 'scheduled') return a('edit', 'Edit') + a('autopost', 'Post now', 'strong') + a('cancel', 'Cancel');
+    if (post.state === 'posting') return '';
+    if (post.state === 'published') return (post.link ? a('open', 'View on TikTok', 'strong') : '') + a('delete', 'Delete', 'danger');
+    if (post.state === 'failed') return a('autopost', 'Retry now', 'strong') + a('edit', 'Edit') + a('delete', 'Delete', 'danger');
+    if (post.state === 'review') return (post.link ? a('open', 'View on TikTok', 'strong') : '') + a('autopost', 'Try again', 'strong') + a('delete', 'Delete', 'danger');
     if (post.state === 'due') return a('send', 'Open TikTok', 'strong') + a('snooze', 'Snooze 5 min') + a('edit', 'Edit') + a('delete', 'Remove', 'danger');
     if (post.state === 'sent') return a('send', 'Open TikTok again', 'strong') + a('edit', 'Edit') + a('delete', 'Remove', 'danger');
     if (post.state === 'missed') return a('send', 'Open TikTok', 'strong') + a('edit', 'Edit') + a('delete', 'Remove', 'danger');
@@ -947,6 +975,11 @@
   }
 
   function noteFor(post) {
+    if (post.message) return post.message;
+    if (post.state === 'posting') return 'CueFrame is uploading this video to TikTok Studio and will press Post when it is ready.';
+    if (post.state === 'published') return 'TikTok confirmed “Video published”.' + (post.link ? '' : ' Open TikTok Studio to see it on your profile.');
+    if (post.state === 'failed') return 'Nothing was published. Check your TikTok sign-in and connection, then retry.';
+    if (post.state === 'review') return "CueFrame can't confirm this one finished. Check your TikTok profile before trying again.";
     if (post.state === 'due') return 'Tap Open TikTok, then tap Post in TikTok to publish.';
     if (post.state === 'sent') return "CueFrame can't confirm whether you tapped Post. Check TikTok before opening it again.";
     if (post.state === 'missed') return 'Nothing was sent to TikTok. Open it now or edit to pick a new time.';
@@ -956,6 +989,10 @@
   function whenFor(post) {
     const now = Date.now();
     if (post.state === 'scheduled') return relative(post.dueAt) + ' · ' + formatWhen(post.dueAt);
+    if (post.state === 'posting') return 'Posting now · ' + formatWhen(post.dueAt || now);
+    if (post.state === 'published') return 'Posted ' + pastAgo(post.publishedAt || post.dueAt || now);
+    if (post.state === 'failed') return 'Failed · ' + formatWhen(post.dueAt || now);
+    if (post.state === 'review') return 'Needs review · ' + formatWhen(post.dueAt || now);
     if (post.state === 'due') return 'Due now · ' + formatWhen(post.dueAt);
     if (post.state === 'sent') return 'Opened ' + pastAgo(post.sentAt || post.dueAt);
     if (post.state === 'missed') return 'Missed · ' + formatWhen(post.dueAt);
@@ -965,7 +1002,8 @@
 
   function cardHtml(post) {
     const label = STATE_LABELS[post.state] || post.state;
-    const meta = [formatDuration(post.durationMs), formatBytes(post.videoSize)].filter(Boolean).join(' · ');
+    const meta = [formatDuration(post.durationMs), formatBytes(post.videoSize),
+      PRIVACY_LABELS[post.privacy] || PRIVACY_LABELS.everyone].filter(Boolean).join(' · ');
     const caption = post.caption
       ? `<p class="post-caption">${esc(post.caption)}</p>`
       : '<p class="post-caption no-caption">No caption — you can add one in TikTok.</p>';
@@ -980,14 +1018,16 @@
   }
 
   function sortForQueue(posts) {
-    const rank = { due: 0, scheduled: 1, draft: 2, missed: 3, sent: 4 };
+    const rank = { posting: 0, due: 0, scheduled: 1, draft: 2, failed: 3, review: 3, missed: 4, published: 5, sent: 5 };
     return posts.slice().sort((a, b) => {
       const ra = rank[a.state] == null ? 9 : rank[a.state];
       const rb = rank[b.state] == null ? 9 : rank[b.state];
       if (ra !== rb) return ra - rb;
-      if (a.state === 'scheduled' || a.state === 'due') return a.dueAt - b.dueAt;
+      if (a.state === 'scheduled' || a.state === 'due' || a.state === 'posting') return a.dueAt - b.dueAt;
       if (a.state === 'missed') return b.dueAt - a.dueAt;
       if (a.state === 'sent') return (b.sentAt || 0) - (a.sentAt || 0);
+      if (a.state === 'published') return (b.publishedAt || b.dueAt || 0) - (a.publishedAt || a.dueAt || 0);
+      if (a.state === 'failed' || a.state === 'review') return (b.dueAt || 0) - (a.dueAt || 0);
       return (b.createdAt || 0) - (a.createdAt || 0);
     });
   }
@@ -998,8 +1038,8 @@
       const messages = {
         all: ['Nothing queued yet', 'Pick a video above to save a draft or schedule your first post.'],
         draft: ['No drafts', 'Saved drafts stay here on your phone until you schedule them.'],
-        scheduled: ['No scheduled posts', 'Nothing is waiting to cue you right now.'],
-        sent: ['Nothing sent yet', 'Posts you hand to TikTok appear here.']
+        scheduled: ['No scheduled posts', 'Posts waiting for their due time appear here.'],
+        sent: ['Nothing finished yet', 'Posts CueFrame has published or attempted appear here.']
       };
       const m = messages[state.filter] || messages.all;
       els.queueList.innerHTML = `<div class="empty"><strong>${esc(m[0])}</strong>${esc(m[1])}</div>`;
@@ -1025,6 +1065,7 @@
     state.video = null;
     state.picking = false;
     els.caption.value = '';
+    if (els.privacy) els.privacy.value = 'everyone';
     resetAiState();
     hideError();
     setDefaultDue();
@@ -1040,6 +1081,7 @@
       durationMs: post.durationMs, mime: post.mime
     };
     els.caption.value = post.caption || '';
+    if (els.privacy) els.privacy.value = PRIVACY_LABELS[post.privacy] ? post.privacy : 'everyone';
     resetAiState();
     if (post.dueAt && post.dueAt > Date.now() + 120000) els.due.value = toLocalInput(post.dueAt);
     else els.due.value = toLocalInput(defaultDueMs());
@@ -1059,6 +1101,7 @@
       videoSize: state.video ? state.video.videoSize : 0,
       durationMs: state.video ? state.video.durationMs : 0,
       mime: state.video ? state.video.mime : 'video/mp4',
+      privacy: els.privacy ? els.privacy.value : 'everyone',
       dueAt: isNaN(ms) ? 0 : ms
     };
   }
@@ -1095,6 +1138,30 @@
     if (!post) return;
 
     if (action === 'edit') { loadPost(id); return; }
+    if (action === 'autopost') {
+      if (post.state === 'review') {
+        const yes = await askDialog({
+          title: 'Try posting this again?',
+          message: "CueFrame couldn't confirm the last attempt. Check your TikTok profile first — retrying might create a duplicate post.",
+          okLabel: 'Try again', cancelLabel: 'Keep it'
+        });
+        if (!yes) return;
+      }
+      const result = callNativeJson('autoPostNow', id);
+      if (result.ok) {
+        toast('Posting to TikTok now. Watch this card for the result.', 4200);
+        refreshFromNative();
+      } else {
+        toast(result.error || "Couldn't start posting.");
+      }
+      return;
+    }
+    if (action === 'open') {
+      if (!post.link) { toast('No TikTok link was captured for this post.'); return; }
+      const result = callNativeJson('openLink', post.link);
+      if (!result.ok) toast(result.error || "Couldn't open that TikTok link.");
+      return;
+    }
     if (action === 'send') {
       const result = callNativeJson('sendNow', id);
       if (!result.ok) { showError(result.error || "Couldn't open TikTok."); toast(result.error || "Couldn't open TikTok."); }
@@ -1189,7 +1256,7 @@
     readStateAfterAction();
     toast(result.exact === false
       ? "Scheduled — Android may be a little late. Allow 'Alarms & reminders' for exact timing."
-      : "Scheduled. You'll be cued at the due time.", 4600);
+      : 'Scheduled. CueFrame will post it to TikTok at the due time.', 4600);
   }
 
   function applyPreset(preset) {
@@ -1241,6 +1308,7 @@
   });
   els.due.addEventListener('input', () => { hideError(); renderDueHint(); });
   els.due.addEventListener('change', renderDueHint);
+  if (els.privacy) els.privacy.addEventListener('change', hideError);
   els.saveBtn.addEventListener('click', handleSave);
   els.scheduleBtn.addEventListener('click', handleSchedule);
   els.newBtn.addEventListener('click', handleNewPost);

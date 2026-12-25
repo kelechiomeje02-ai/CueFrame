@@ -7,24 +7,33 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Build;
-import android.os.Bundle;
 
-/** Builds the local cue notification. No push service, no network. */
+/** Builds local notifications for cueing, background posting and its result. */
 public final class NotificationHelper {
     static final String CHANNEL_ID = "cue_reminders";
+    static final String PROGRESS_CHANNEL_ID = "cue_progress";
 
     private NotificationHelper() {}
 
     public static void ensureChannel(Context context) {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (manager == null) return;
-        if (manager.getNotificationChannel(CHANNEL_ID) != null) return;
-        NotificationChannel channel = new NotificationChannel(
-                CHANNEL_ID, "Post cues", NotificationManager.IMPORTANCE_HIGH);
-        channel.setDescription("Reminders when a scheduled CueFrame post is due.");
-        channel.enableVibration(true);
-        manager.createNotificationChannel(channel);
+        if (manager.getNotificationChannel(CHANNEL_ID) == null) {
+            NotificationChannel channel = new NotificationChannel(
+                    CHANNEL_ID, "Post cues", NotificationManager.IMPORTANCE_HIGH);
+            channel.setDescription("Reminders and results for scheduled CueFrame posts.");
+            channel.enableVibration(true);
+            manager.createNotificationChannel(channel);
+        }
+        if (manager.getNotificationChannel(PROGRESS_CHANNEL_ID) == null) {
+            NotificationChannel progress = new NotificationChannel(
+                    PROGRESS_CHANNEL_ID, "Posting status", NotificationManager.IMPORTANCE_LOW);
+            progress.setDescription("Shows while CueFrame is uploading a video to TikTok.");
+            progress.setShowBadge(false);
+            manager.createNotificationChannel(progress);
+        }
     }
 
     public static boolean notificationsAllowed(Context context) {
@@ -97,6 +106,63 @@ public final class NotificationHelper {
                 .setContentIntent(pending);
         try {
             manager.notify(("missed:" + post.id).hashCode(), builder.build());
+        } catch (SecurityException ignored) {
+            // Notification permission not granted.
+        }
+    }
+
+    private static PendingIntent openMain(Context context, String action, String url) {
+        Intent open;
+        if (url != null && !url.isEmpty()) {
+            open = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+        } else {
+            open = new Intent(context, MainActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                            | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        }
+        return PendingIntent.getActivity(context, (action + ":" + url).hashCode(), open,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    /** The ongoing foreground-service notification shown while the auto-poster is ready/working. */
+    public static Notification progressNotification(Context context, String text) {
+        ensureChannel(context);
+        return new Notification.Builder(context, PROGRESS_CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_stat_cue)
+                .setContentTitle("CueFrame")
+                .setContentText(text)
+                .setStyle(new Notification.BigTextStyle().bigText(text))
+                .setCategory(Notification.CATEGORY_PROGRESS)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setContentIntent(openMain(context, "open-main", ""))
+                .build();
+    }
+
+    public static void notifyAutoResult(Context context, Post post, boolean success) {
+        ensureChannel(context);
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        if (manager == null) return;
+        String title = success ? "Posted to TikTok" : "CueFrame couldn't post";
+        String text = success
+                ? (post.caption == null || post.caption.isBlank() ? post.videoName : post.caption)
+                : (post.message == null || post.message.isBlank()
+                    ? "Open CueFrame to see what happened. You can retry from the queue." : post.message);
+        PendingIntent open = openMain(context, "result:" + post.id, "");
+        Notification.Builder builder = new Notification.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_stat_cue)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setStyle(new Notification.BigTextStyle().bigText(text))
+                .setCategory(Notification.CATEGORY_STATUS)
+                .setAutoCancel(true)
+                .setContentIntent(open);
+        if (success && post.link != null && !post.link.isEmpty()) {
+            builder.addAction(R.drawable.ic_stat_cue, "View on TikTok",
+                    openMain(context, "view:" + post.id, post.link));
+        }
+        try {
+            manager.notify(post.id.hashCode(), builder.build());
         } catch (SecurityException ignored) {
             // Notification permission not granted.
         }

@@ -45,8 +45,8 @@ import java.util.regex.Pattern;
  * CueFrame for Android.
  *
  * The UI is a local HTML asset. Native code supplies the video picker, local queue, alarms,
- * notifications and the hand-off to TikTok's own editor. There is no CueFrame server; the only
- * network use is the in-app TikTok login page, which TikTok itself serves.
+ * notifications and the automatic TikTok Studio uploader. There is no CueFrame server; network
+ * use is limited to TikTok's own login page and TikTok Studio, which TikTok itself serves.
  */
 public class MainActivity extends Activity {
     private static final String TAG = "CueFrame";
@@ -67,8 +67,10 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         store = new PostStore(this);
         accountStore = new TikTokAccountStore(this);
+        if (!AutoPostService.isRunning()) store.recoverInterrupted();
         store.cleanupVideos(null);
         NotificationHelper.ensureChannel(this);
+        AutoPostService.reconcile(this);
 
         getWindow().setStatusBarColor(Color.parseColor("#0C0D0F"));
         getWindow().setNavigationBarColor(Color.parseColor("#0C0D0F"));
@@ -88,7 +90,7 @@ public class MainActivity extends Activity {
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                // The app is entirely local; never navigate away to a website.
+                // The app UI is entirely local; never navigate away to a website.
                 return true;
             }
 
@@ -99,7 +101,9 @@ public class MainActivity extends Activity {
             }
         });
         webView.addJavascriptInterface(new Bridge(), "CueNative");
-        WebView.setWebContentsDebuggingEnabled(true);
+        if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            WebView.setWebContentsDebuggingEnabled(true);
+        }
         setContentView(webView);
         webView.loadUrl("file:///android_asset/www/index.html");
     }
@@ -273,6 +277,10 @@ public class MainActivity extends Activity {
 
             String caption = in.optString("caption", "").trim();
             if (caption.length() > 4000) return errorJson("A TikTok caption can be up to 4,000 characters.");
+            String privacy = in.optString("privacy", "everyone");
+            if (!("everyone".equals(privacy) || "friends".equals(privacy) || "private".equals(privacy))) {
+                privacy = "everyone";
+            }
 
             String videoId = in.optString("videoId", "");
             if (videoId.isEmpty() || !VIDEO_ID.matcher(videoId).matches()
@@ -297,6 +305,9 @@ public class MainActivity extends Activity {
             long dueAt = in.optLong("dueAt", 0);
             long now = System.currentTimeMillis();
             if (schedule) {
+                if (accountStore.getHandle().isEmpty()) {
+                    return errorJson("Sign in to TikTok first so CueFrame can post for you.");
+                }
                 if (dueAt < now + MIN_LEAD_MS) {
                     return errorJson("Choose a time at least two minutes from now.");
                 }
@@ -317,14 +328,22 @@ public class MainActivity extends Activity {
             post.videoSize = videoSize;
             post.durationMs = durationMs;
             post.mime = mime;
+            post.privacy = privacy;
             if (schedule) {
                 post.state = Post.SCHEDULED;
                 post.dueAt = dueAt;
                 post.sentAt = 0;
+                post.publishedAt = 0;
+                post.link = "";
+                post.message = "";
+                post.account = accountStore.getHandle();
             } else {
                 post.state = Post.DRAFT;
                 if (dueAt > 0) post.dueAt = dueAt;
                 post.sentAt = 0;
+                post.publishedAt = 0;
+                post.link = "";
+                post.message = "";
                 AlarmScheduler.cancel(this, post.id);
             }
             store.save(post);
@@ -334,6 +353,7 @@ public class MainActivity extends Activity {
                 AlarmScheduler.cancel(this, post.id);
                 exact = AlarmScheduler.schedule(this, post);
             }
+            AutoPostService.reconcile(this);
             pendingVideos.remove(videoId);
             store.cleanupVideos(new HashSet<>(pendingVideos.keySet()));
 
@@ -359,7 +379,7 @@ public class MainActivity extends Activity {
                 out.put("notificationsAllowed", NotificationHelper.notificationsAllowed(MainActivity.this));
                 out.put("exactAlarmsAllowed", exactAlarmsAllowed());
                 out.put("tiktokInstalled", TikTokShare.isInstalled(MainActivity.this));
-                out.put("version", "1.2.0");
+                out.put("version", "1.3.0");
                 JSONArray tags = new JSONArray();
                 for (String tag : store.tags()) tags.put(tag);
                 out.put("tags", tags);
@@ -442,9 +462,13 @@ public class MainActivity extends Activity {
         public String deletePost(String id) {
             Post post = store.get(id);
             if (post == null) return errorJson("That post is no longer in the queue.");
+            if (Post.POSTING.equals(post.state)) {
+                return errorJson("CueFrame is posting this video right now. Wait for it to finish before removing it.");
+            }
             AlarmScheduler.cancel(MainActivity.this, post.id);
             store.remove(post.id);
             store.cleanupVideos(new HashSet<>(pendingVideos.keySet()));
+            AutoPostService.reconcile(MainActivity.this);
             return okJson();
         }
 
@@ -452,11 +476,18 @@ public class MainActivity extends Activity {
         public String cancelSchedule(String id) {
             Post post = store.get(id);
             if (post == null) return errorJson("That post is no longer in the queue.");
+            if (Post.POSTING.equals(post.state)) {
+                return errorJson("CueFrame is posting this video right now and can't cancel it.");
+            }
+            if (!Post.SCHEDULED.equals(post.state)) {
+                return errorJson("Only a scheduled post can be cancelled.");
+            }
             AlarmScheduler.cancel(MainActivity.this, post.id);
             post.state = Post.DRAFT;
             post.dueAt = 0;
             post.sentAt = 0;
             store.save(post);
+            AutoPostService.reconcile(MainActivity.this);
             return okJson();
         }
 
@@ -468,6 +499,57 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> startActivity(new Intent(MainActivity.this, PostActivity.class)
                     .putExtra(AlarmScheduler.EXTRA_POST_ID, post.id)));
             return okJson();
+        }
+
+        @JavascriptInterface
+        public String autoPostNow(String id) {
+            Post post = store.get(id);
+            if (post == null) return errorJson("That post is no longer in the queue.");
+            boolean allowed = Post.SCHEDULED.equals(post.state) || Post.FAILED.equals(post.state)
+                    || Post.MISSED.equals(post.state) || Post.REVIEW.equals(post.state);
+            if (!allowed) return errorJson("This entry can't be posted right now.");
+            if (post.videoId.isEmpty() || !new File(store.videosDir(), post.videoId).isFile()) {
+                return errorJson("The saved video is missing. Edit the entry and choose the video again.");
+            }
+            String handle = accountStore.getHandle();
+            if (handle.isEmpty()) return errorJson("Sign in to TikTok first so CueFrame can post for you.");
+            AlarmScheduler.cancel(MainActivity.this, post.id);
+            post.account = handle;
+            post.state = Post.SCHEDULED;
+            post.dueAt = System.currentTimeMillis();
+            post.message = "Queued to post now…";
+            post.link = "";
+            post.publishedAt = 0;
+            post.sentAt = 0;
+            store.save(post);
+            if (!AutoPostService.postNow(MainActivity.this, post.id)) {
+                post.state = Post.FAILED;
+                post.message = "CueFrame couldn't start the TikTok uploader. Try again.";
+                store.save(post);
+                return errorJson("CueFrame couldn't start the TikTok uploader. Try again.");
+            }
+            return okJson();
+        }
+
+        @JavascriptInterface
+        public String openLink(String url) {
+            try {
+                Uri uri = Uri.parse(url);
+                String host = uri.getHost();
+                if (!"https".equals(uri.getScheme()) || host == null || !host.endsWith("tiktok.com")) {
+                    return errorJson("That isn't a TikTok link.");
+                }
+                runOnUiThread(() -> {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                    } catch (Exception error) {
+                        Log.w(TAG, "Could not open the TikTok link", error);
+                    }
+                });
+                return okJson();
+            } catch (Exception error) {
+                return errorJson("Couldn't open that TikTok link.");
+            }
         }
 
         @JavascriptInterface
