@@ -270,7 +270,7 @@
       <button type="button" class="btn btn-primary" id="account-signin-btn">Sign in to TikTok</button>
       <button type="button" class="btn btn-ghost" id="account-signout-btn" hidden>Sign out</button>
     </div>
-    <p class="account-note">Opens TikTok's own login page inside CueFrame. CueFrame never sees or stores your password. This signed-in session is also what CueFrame uses to upload and post scheduled videos.</p>
+    <p class="account-note">Opens TikTok's own sign-in and hands off to your TikTok app when it's installed. CueFrame never sees or stores your password. This signed-in session is also what CueFrame uses to upload and post scheduled videos.</p>
   </section>
 
   <section class="card" id="composer" aria-label="Composer">
@@ -646,7 +646,7 @@
       els.accountAvatar.textContent = '♪';
       els.accountAvatar.classList.remove('is-signed-in');
       els.accountTitle.textContent = 'Not signed in';
-      els.accountSub.textContent = "Sign in on TikTok's own page so CueFrame can post scheduled videos.";
+      els.accountSub.textContent = "Sign in through TikTok so CueFrame can post scheduled videos.";
       els.accountSigninBtn.hidden = false;
       els.accountSigninBtn.textContent = 'Sign in to TikTok';
       els.accountSignoutBtn.hidden = true;

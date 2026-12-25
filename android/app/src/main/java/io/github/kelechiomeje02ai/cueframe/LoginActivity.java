@@ -1,7 +1,9 @@
 package io.github.kelechiomeje02ai.cueframe;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -23,6 +25,8 @@ import org.json.JSONException;
 import org.json.JSONObject;
 import org.json.JSONTokener;
 
+import java.util.Locale;
+
 /**
  * Shows TikTok's own login page inside CueFrame. CueFrame never creates a password field and
  * never receives the password: the page, cookies and sign-in flow all belong to TikTok.
@@ -31,6 +35,31 @@ public class LoginActivity extends Activity {
     private static final String TAG = "CueFrameLogin";
     private static final String LOGIN_URL = "https://www.tiktok.com/login";
     private static final String HOME_URL = "https://www.tiktok.com/";
+
+    /**
+     * TikTok's login page offers "Use TikTok app" on mobile. Clicking it hands off to the
+     * installed TikTok app through TikTok's own sign-in flow (the app then authorises the
+     * browser session), so the session that CueFrame needs for Studio still ends up in this
+     * WebView. Runs at most once per login screen.
+     */
+    private static final String APP_AUTH_SCRIPT = """
+            (function () {
+              if (window.__cueFrameAppAuthClicked) return true;
+              var candidates = document.querySelectorAll('button, a, [role="button"], [role="tab"]');
+              for (var i = 0; i < candidates.length; i++) {
+                var el = candidates[i];
+                var label = (el.innerText || el.textContent || '').replace(/\\s+/g, ' ').trim();
+                if (!/^use (the )?tiktok app$/i.test(label)) continue;
+                if (el.disabled || el.getAttribute('aria-disabled') === 'true') continue;
+                var rect = el.getBoundingClientRect();
+                if (rect.width <= 0 || rect.height <= 0) continue;
+                window.__cueFrameAppAuthClicked = true;
+                el.click();
+                return true;
+              }
+              return false;
+            })()
+            """;
 
     /** Reads the public profile data TikTok embeds in its signed-in web page. */
     private static final String ACCOUNT_SCRIPT = """
@@ -63,11 +92,20 @@ public class LoginActivity extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private boolean finished = false;
     private boolean navigatedHome = false;
+    private boolean appAuthAttempted = false;
 
     private final Runnable poll = new Runnable() {
         @Override
         public void run() {
             if (finished || webView == null) return;
+            if (!appAuthAttempted && TikTokShare.isInstalled(LoginActivity.this)) {
+                webView.evaluateJavascript(APP_AUTH_SCRIPT, clicked -> {
+                    if ("true".equals(clicked) && !appAuthAttempted) {
+                        appAuthAttempted = true;
+                        Log.d(TAG, "Handing TikTok sign-in off to the installed TikTok app");
+                    }
+                });
+            }
             webView.evaluateJavascript(ACCOUNT_SCRIPT, value -> {
                 if (finished) return;
                 String[] account = parseAccount(value);
@@ -92,6 +130,41 @@ public class LoginActivity extends Activity {
     private int dp(int value) {
         return Math.round(TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_DIP, value, getResources().getDisplayMetrics()));
+    }
+
+    private static boolean isTikTokAppScheme(String scheme) {
+        if (scheme == null) return false;
+        switch (scheme.toLowerCase(Locale.ROOT)) {
+            case "snssdk1128":
+            case "snssdk1233":
+            case "snssdk2329":
+            case "tiktok":
+            case "aweme":
+            case "musical_ly":
+            case "intent":
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /** Lets TikTok's login page launch the installed app to finish authentication. */
+    private boolean openTikTokScheme(Uri uri) {
+        try {
+            Intent intent;
+            if ("intent".equalsIgnoreCase(uri.getScheme())) {
+                intent = Intent.parseUri(uri.toString(), Intent.URI_INTENT_SCHEME);
+            } else {
+                intent = new Intent(Intent.ACTION_VIEW, uri);
+            }
+            startActivity(intent);
+        } catch (Exception error) {
+            Log.w(TAG, "Could not hand off TikTok sign-in to the TikTok app", error);
+            Toast.makeText(this,
+                    "Couldn't open the TikTok app. Use the sign-in options on TikTok's page.",
+                    Toast.LENGTH_LONG).show();
+        }
+        return true;
     }
 
     @Override
@@ -119,7 +192,9 @@ public class LoginActivity extends Activity {
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
         TextView sub = new TextView(this);
-        sub.setText("TikTok's own login page · CueFrame never sees your password");
+        sub.setText(TikTokShare.isInstalled(this)
+                ? "Handing off to your TikTok app · CueFrame never sees your password"
+                : "TikTok app not installed · sign in on TikTok's page");
         sub.setTextColor(Color.parseColor("#8E8A83"));
         sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
         sub.setPadding(0, dp(2), 0, 0);
@@ -158,8 +233,11 @@ public class LoginActivity extends Activity {
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                String scheme = request.getUrl().getScheme();
-                return !("https".equals(scheme) || "http".equals(scheme));
+                Uri uri = request.getUrl();
+                String scheme = uri.getScheme();
+                if ("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme)) return false;
+                if (isTikTokAppScheme(scheme)) return openTikTokScheme(uri);
+                return true;
             }
         });
         root.addView(webView, new LinearLayout.LayoutParams(

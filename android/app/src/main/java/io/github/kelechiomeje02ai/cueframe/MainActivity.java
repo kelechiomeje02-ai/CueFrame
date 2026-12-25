@@ -379,7 +379,7 @@ public class MainActivity extends Activity {
                 out.put("notificationsAllowed", NotificationHelper.notificationsAllowed(MainActivity.this));
                 out.put("exactAlarmsAllowed", exactAlarmsAllowed());
                 out.put("tiktokInstalled", TikTokShare.isInstalled(MainActivity.this));
-                out.put("version", "1.3.0");
+                out.put("version", "1.3.1");
                 JSONArray tags = new JSONArray();
                 for (String tag : store.tags()) tags.put(tag);
                 out.put("tags", tags);
