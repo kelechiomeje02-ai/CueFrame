@@ -194,13 +194,27 @@ public class LoginActivity extends Activity {
         TextView sub = new TextView(this);
         sub.setText(TikTokShare.isInstalled(this)
                 ? "Handing off to your TikTok app · CueFrame never sees your password"
-                : "TikTok app not installed · sign in on TikTok's page");
+                : "TikTok app not installed · sign in below or open your browser");
         sub.setTextColor(Color.parseColor("#8E8A83"));
         sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
         sub.setPadding(0, dp(2), 0, 0);
         copy.addView(title);
         copy.addView(sub);
         bar.addView(copy);
+
+        TextView browser = new TextView(this);
+        browser.setText("Browser");
+        browser.setTextColor(Color.parseColor("#D8D4CD"));
+        browser.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        browser.setTypeface(browser.getTypeface(), android.graphics.Typeface.BOLD);
+        browser.setPadding(dp(10), dp(12), dp(10), dp(12));
+        browser.setClickable(true);
+        browser.setOnClickListener(view -> {
+            if (!TikTokBrowser.openLogin(this)) {
+                Toast.makeText(this, "Couldn't open the default browser.", Toast.LENGTH_LONG).show();
+            }
+        });
+        bar.addView(browser);
 
         TextView close = new TextView(this);
         close.setText("Close");

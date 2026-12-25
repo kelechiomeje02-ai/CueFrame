@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.app.AlarmManager;
 import android.content.ContentResolver;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Color;
@@ -12,6 +13,7 @@ import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.PowerManager;
 import android.provider.OpenableColumns;
 import android.provider.Settings;
 import android.util.Log;
@@ -23,6 +25,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Toast;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -52,6 +55,10 @@ public class MainActivity extends Activity {
     private static final String TAG = "CueFrame";
     private static final int REQ_PICK_VIDEO = 1001;
     private static final int REQ_NOTIFICATION = 1002;
+    private static final int REQ_AUTO_ALARM = 1003;
+    private static final int REQ_AUTO_BATTERY = 1004;
+    private static final String ONBOARDING_PREFS = "cueframe_onboarding";
+    private static final String AUTO_PROMPT_KEY = "auto_prompt_v1";
     private static final long MAX_VIDEO_BYTES = 1024L * 1024L * 1024L;
     private static final long MIN_LEAD_MS = 120000L;
     private static final Pattern VIDEO_ID = Pattern.compile("^[a-f0-9-]{36}$");
@@ -60,6 +67,9 @@ public class MainActivity extends Activity {
     private PostStore store;
     private TikTokAccountStore accountStore;
     private boolean pageReady = false;
+    private int autoPromptStage = 0;
+    private boolean autoPromptAlarmShown = false;
+    private boolean autoPromptBatteryShown = false;
     private final Map<String, JSONObject> pendingVideos = new ConcurrentHashMap<>();
 
     @Override
@@ -98,6 +108,7 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 pageReady = true;
                 callJs("window.CueFrame && window.CueFrame.onNativeChange && window.CueFrame.onNativeChange();");
+                maybeAutoPromptPermissions();
             }
         });
         webView.addJavascriptInterface(new Bridge(), "CueNative");
@@ -134,18 +145,74 @@ public class MainActivity extends Activity {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == REQ_NOTIFICATION) {
             callJs("window.CueFrame && window.CueFrame.onNativeChange && window.CueFrame.onNativeChange();");
+            if (autoPromptStage == 1) continueAutoPrompt();
         }
     }
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_AUTO_ALARM || requestCode == REQ_AUTO_BATTERY) {
+            continueAutoPrompt();
+            return;
+        }
         if (requestCode != REQ_PICK_VIDEO) return;
         if (resultCode != RESULT_OK || data == null || data.getData() == null) {
             callJs("window.CueFrame && window.CueFrame.onVideo && window.CueFrame.onVideo(null);");
             return;
         }
         importVideo(data.getData());
+    }
+
+    /**
+     * First launch: walk through the system prompts CueFrame needs (notifications, exact
+     * alarms, battery-optimisation exemption). Android does not let an app grant these itself,
+     * but it can open each system dialog without waiting for the in-app banner to be tapped.
+     */
+    private void maybeAutoPromptPermissions() {
+        if (autoPromptStage != 0) return;
+        SharedPreferences prefs = getSharedPreferences(ONBOARDING_PREFS, MODE_PRIVATE);
+        if (prefs.getBoolean(AUTO_PROMPT_KEY, false)) return;
+        prefs.edit().putBoolean(AUTO_PROMPT_KEY, true).apply();
+        autoPromptStage = 1;
+        if (Build.VERSION.SDK_INT >= 33 && !NotificationHelper.notificationsAllowed(this)) {
+            requestNotificationPermission();
+            return;
+        }
+        continueAutoPrompt();
+    }
+
+    private boolean batteryOptimizationIgnored() {
+        PowerManager power = getSystemService(PowerManager.class);
+        return power == null || power.isIgnoringBatteryOptimizations(getPackageName());
+    }
+
+    private void continueAutoPrompt() {
+        if (autoPromptStage == 0) return;
+        if (!autoPromptAlarmShown && !exactAlarmsAllowed() && Build.VERSION.SDK_INT >= 31) {
+            autoPromptAlarmShown = true;
+            autoPromptStage = 2;
+            try {
+                startActivityForResult(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                        Uri.parse("package:" + getPackageName())), REQ_AUTO_ALARM);
+                return;
+            } catch (Exception error) {
+                Log.w(TAG, "Could not open exact alarm settings", error);
+            }
+        }
+        if (!autoPromptBatteryShown && !batteryOptimizationIgnored()) {
+            autoPromptBatteryShown = true;
+            autoPromptStage = 3;
+            try {
+                startActivityForResult(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                        Uri.parse("package:" + getPackageName())), REQ_AUTO_BATTERY);
+                return;
+            } catch (Exception error) {
+                Log.w(TAG, "Could not request battery optimisation exemption", error);
+            }
+        }
+        autoPromptStage = 0;
+        callJs("window.CueFrame && window.CueFrame.onNativeChange && window.CueFrame.onNativeChange();");
     }
 
     /** Copy the picked video into app-private storage so the later cue still works if it moves. */
@@ -379,7 +446,7 @@ public class MainActivity extends Activity {
                 out.put("notificationsAllowed", NotificationHelper.notificationsAllowed(MainActivity.this));
                 out.put("exactAlarmsAllowed", exactAlarmsAllowed());
                 out.put("tiktokInstalled", TikTokShare.isInstalled(MainActivity.this));
-                out.put("version", "1.3.1");
+                out.put("version", "1.3.2");
                 JSONArray tags = new JSONArray();
                 for (String tag : store.tags()) tags.put(tag);
                 out.put("tags", tags);
@@ -418,6 +485,20 @@ public class MainActivity extends Activity {
                     startActivity(new Intent(MainActivity.this, LoginActivity.class));
                 } catch (Exception error) {
                     Log.w(TAG, "Could not open TikTok sign in", error);
+                }
+            });
+            return okJson();
+        }
+
+        @JavascriptInterface
+        public String openTikTokLoginInBrowser() {
+            if (!TikTokBrowser.canOpen(MainActivity.this)) {
+                return errorJson("No default browser found. Install or enable a browser, then try again.");
+            }
+            runOnUiThread(() -> {
+                if (!TikTokBrowser.openLogin(MainActivity.this)) {
+                    Toast.makeText(MainActivity.this,
+                            "Couldn't open the default browser. Try again.", Toast.LENGTH_LONG).show();
                 }
             });
             return okJson();

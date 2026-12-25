@@ -197,6 +197,7 @@
     .account-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 13px; }
     .account-actions .btn { flex: 1; min-width: 128px; padding: 9px 12px; border-radius: 11px; font-size: 0.8rem; }
     .account-note { margin-top: 10px; color: var(--faint); font-size: 0.69rem; line-height: 1.5; }
+    #account-browser-btn { flex-basis: 100%; color: #d8d4cd; }
 
     /* AI Studio */
     .ai-card { margin-top: 16px; padding: 20px 17px; background: linear-gradient(180deg, #17191c, #111316); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22); }
@@ -263,14 +264,15 @@
       <div class="account-copy">
         <p class="kicker">TikTok account</p>
         <h2 id="account-title">Not signed in</h2>
-        <p id="account-sub">Sign in on TikTok's own page to show your profile here.</p>
+        <p id="account-sub">Sign in through TikTok so CueFrame can post scheduled videos.</p>
       </div>
     </div>
     <div class="account-actions">
       <button type="button" class="btn btn-primary" id="account-signin-btn">Sign in to TikTok</button>
       <button type="button" class="btn btn-ghost" id="account-signout-btn" hidden>Sign out</button>
+      <button type="button" class="btn btn-ghost" id="account-browser-btn">Open TikTok login in browser</button>
     </div>
-    <p class="account-note">Opens TikTok's own sign-in and hands off to your TikTok app when it's installed. CueFrame never sees or stores your password. This signed-in session is also what CueFrame uses to upload and post scheduled videos.</p>
+    <p class="account-note">Sign in through TikTok's own page — it hands off to your TikTok app when installed — to enable automatic posting. The browser button opens TikTok login in your default browser; CueFrame can't use a browser sign-in for posting. CueFrame never sees or stores your password.</p>
   </section>
 
   <section class="card" id="composer" aria-label="Composer">
@@ -292,7 +294,7 @@
 
     <div class="step"><span class="num">02</span><span>Caption</span></div>
     <textarea id="caption" maxlength="4000" placeholder="Write your TikTok caption…" aria-label="Caption"></textarea>
-    <div class="under-field"><span class="hint" style="margin:0">Set the caption, then finish in TikTok.</span><span><span id="count">0</span> / 4,000</span></div>
+    <div class="under-field"><span class="hint" style="margin:0">CueFrame writes this caption into TikTok Studio.</span><span><span id="count">0</span> / 4,000</span></div>
     <p class="hint">Sounds and other TikTok options are left at TikTok Studio's defaults.</p>
 
     <div class="step"><span class="num">03</span><span>Audience</span></div>
@@ -410,6 +412,7 @@
     dialogOk: byId('dialog-ok'), dialogCancel: byId('dialog-cancel'),
     accountAvatar: byId('account-avatar'), accountTitle: byId('account-title'), accountSub: byId('account-sub'),
     accountSigninBtn: byId('account-signin-btn'), accountSignoutBtn: byId('account-signout-btn'),
+    accountBrowserBtn: byId('account-browser-btn'),
     aiTopic: byId('ai-topic'), vibes: byId('vibes'), aiCaptionBtn: byId('ai-caption-btn'), aiTagBtn: byId('ai-tag-btn'),
     tagPreview: byId('tag-preview'), editTagsBtn: byId('edit-tags-btn'),
     tagsOverlay: byId('tags-overlay'), tagInput: byId('tag-input'), tagAddBtn: byId('tag-add-btn'),
@@ -641,6 +644,7 @@
       els.accountSub.textContent = (account.nickname ? account.nickname + ' · ' : '') + 'Signed in with TikTok on this phone';
       els.accountSigninBtn.hidden = true;
       els.accountSignoutBtn.hidden = false;
+      els.accountBrowserBtn.hidden = true;
       els.accountSignoutBtn.textContent = 'Sign out of TikTok';
     } else {
       els.accountAvatar.textContent = '♪';
@@ -650,11 +654,16 @@
       els.accountSigninBtn.hidden = false;
       els.accountSigninBtn.textContent = 'Sign in to TikTok';
       els.accountSignoutBtn.hidden = true;
+      els.accountBrowserBtn.hidden = false;
     }
   }
 
   els.accountSigninBtn.addEventListener('click', () => {
     callNativeJson('signInTikTok');
+  });
+  els.accountBrowserBtn.addEventListener('click', () => {
+    const result = callNativeJson('openTikTokLoginInBrowser');
+    if (!result.ok) toast(result.error || "Couldn't open the default browser.");
   });
   els.accountSignoutBtn.addEventListener('click', async () => {
     const yes = await askDialog({
