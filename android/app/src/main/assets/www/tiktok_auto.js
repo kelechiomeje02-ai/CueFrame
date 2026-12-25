@@ -67,7 +67,7 @@
         throw failure("TikTok isn't signed in. Sign in to TikTok in CueFrame, then retry this post.", 'not_connected');
       }
       if (document.querySelector('input[type=file]')) break;
-      await sleep(1000);
+      await sleep(350);
     }
     if (!document.querySelector('input[type=file]')) {
       if (isLogin()) {
@@ -86,7 +86,7 @@
         var discardButton = visibleButton('Discard');
         if (discardButton) {
           discardButton.click();
-          await sleep(700);
+          await sleep(250);
           continue;
         }
       }
@@ -122,16 +122,16 @@
       if (low.indexOf('upload failed') >= 0 || body.indexOf("Couldn't upload video") >= 0) {
         throw failure('TikTok could not upload the video. Try again.', '');
       }
-      await sleep(1500);
+      await sleep(500);
     }
     if (!uploaded) throw failure('TikTok did not finish receiving the video in time. Try again.', '');
-    await sleep(800);
+    await sleep(250);
 
     // 4. Caption through Draft.js. Playwright's editor.fill() on desktop reduced to
     //    select-all + insertText for the contenteditable editor.
     stage('Writing the caption…');
     deadline = Date.now() + 30000;
-    while (Date.now() < deadline && !editor()) await sleep(500);
+    while (Date.now() < deadline && !editor()) await sleep(200);
     if (!editor()) throw failure("TikTok Studio's caption field did not appear. Try again.", '');
     var captionOk = false;
     for (var attempt = 0; attempt < 3 && !captionOk; attempt++) {
@@ -142,9 +142,9 @@
         if (caption.length) document.execCommand('insertText', false, caption);
         else document.execCommand('delete', false, null);
       } catch (e) {}
-      await sleep(500);
+      await sleep(200);
       captionOk = norm(editorText()) === norm(caption);
-      if (!captionOk) await sleep(400);
+      if (!captionOk) await sleep(200);
     }
     if (!captionOk) {
       throw failure('Could not write the caption into TikTok. Nothing was posted; try again.', '');
@@ -162,7 +162,7 @@
         throw failure('Could not open TikTok’s visibility menu. Nothing was posted; try again.', '');
       }
       trigger.click();
-      await sleep(700);
+      await sleep(250);
       var options = Array.prototype.slice.call(document.querySelectorAll('[role="option"],li,[role="menuitem"],[role="radio"]'));
       var option = null;
       for (var i = options.length - 1; i >= 0; i--) {
@@ -173,7 +173,7 @@
         throw failure('Could not set TikTok visibility to “' + wanted + '”. Nothing was posted.', '');
       }
       option.click();
-      await sleep(700);
+      await sleep(250);
     }
     holder = document.querySelector('[data-e2e="video_visibility_container"]');
     if (!holder || (holder.innerText || '').indexOf(wanted) < 0) {
@@ -190,7 +190,7 @@
     while (Date.now() < deadline) {
       button = document.querySelector('[data-e2e="post_video_button"]');
       if (button) break;
-      await sleep(500);
+      await sleep(200);
     }
     if (!button) throw failure("TikTok Studio's Post button did not appear. Nothing was posted; try again.", '');
     deadline = Date.now() + 30000;
@@ -198,7 +198,7 @@
       var busy = button.disabled || button.getAttribute('aria-disabled') === 'true'
         || button.getAttribute('data-loading') === 'true';
       if (!busy) break;
-      await sleep(500);
+      await sleep(200);
     }
     if (button.disabled || button.getAttribute('aria-disabled') === 'true'
         || button.getAttribute('data-loading') === 'true') {
@@ -213,7 +213,7 @@
     deadline = Date.now() + 120000;
     var confirmed = false;
     while (Date.now() < deadline) {
-      await sleep(1200);
+      await sleep(450);
       if (isLogin()) {
         throw failure('TikTok asked you to sign in again after Post was clicked. Check your TikTok profile before trying again.', 'not_connected');
       }
@@ -237,7 +237,7 @@
     var link = '';
     var note = '';
     if (captionNeedle) {
-      var linkDeadline = Date.now() + 15000;
+      var linkDeadline = Date.now() + 2500;
       while (Date.now() < linkDeadline) {
         var anchors = Array.prototype.slice.call(document.querySelectorAll("a[href*='/video/']"));
         for (var ai = 0; ai < anchors.length && ai < 30; ai++) {
@@ -264,7 +264,7 @@
           }
         }
         if (link) break;
-        await sleep(1000);
+        await sleep(350);
       }
     }
     done({ ok: true, link: link, note: note });

@@ -11,8 +11,8 @@ android {
         applicationId "io.github.kelechiomeje02ai.cueframe"
         minSdk 26
         targetSdk 33
-        versionCode 7
-        versionName "1.3.2"
+        versionCode 8
+        versionName "1.4.0"
     }
 
     compileOptions {

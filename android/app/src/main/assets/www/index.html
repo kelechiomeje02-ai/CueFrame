@@ -51,6 +51,9 @@
     .tag { border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; color: var(--muted); font-size: 0.59rem; font-weight: 750; letter-spacing: 0.14em; }
     .onphone { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 0.7rem; }
     .onphone i { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px rgba(142, 224, 169, 0.12); }
+    .topbar-right { display: flex; align-items: center; gap: 8px; }
+    .refresh-btn { width: 32px; height: 32px; padding: 0; border: 1px solid var(--line-strong); border-radius: 50%; background: rgba(255, 255, 255, 0.045); color: #ffb39b; font-size: 1rem; line-height: 1; }
+    .refresh-btn:active { background: rgba(255, 106, 61, 0.15); }
 
     /* Hero */
     .hero { padding: 34px 2px 24px; }
@@ -129,6 +132,13 @@
     .queue-head .kicker { margin-bottom: 5px; }
     .onphone-pill { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 5px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 0.65rem; white-space: nowrap; }
     .onphone-pill i { width: 5px; height: 5px; border-radius: 50%; background: var(--ok); }
+    .post-stats { display: flex; gap: 8px; margin: 14px 0 0; }
+    .post-stat { flex: 1; padding: 9px 12px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255, 255, 255, 0.025); }
+    .post-stat .stat-number { display: block; color: #f4f1ec; font-size: 1.22rem; font-weight: 750; line-height: 1.15; font-variant-numeric: tabular-nums; }
+    .post-stat .stat-label { display: block; margin-top: 2px; color: var(--faint); font-size: 0.64rem; font-weight: 650; letter-spacing: 0.04em; }
+    .post-stat.good .stat-number { color: var(--ok); }
+    .post-stat.bad .stat-number { color: #ffb39b; }
+    .post-stat.review .stat-number { color: #ffd28a; }
     .tabs { display: flex; gap: 16px; margin: 17px 0 4px; padding: 0 2px; overflow-x: auto; border-bottom: 1px solid var(--line); scrollbar-width: none; }
     .tabs::-webkit-scrollbar { display: none; }
     .tab { flex: none; position: relative; padding: 9px 0 11px; border: 0; background: none; color: var(--muted); font-size: 0.78rem; font-weight: 600; white-space: nowrap; }
@@ -197,7 +207,7 @@
     .account-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 13px; }
     .account-actions .btn { flex: 1; min-width: 128px; padding: 9px 12px; border-radius: 11px; font-size: 0.8rem; }
     .account-note { margin-top: 10px; color: var(--faint); font-size: 0.69rem; line-height: 1.5; }
-    #account-browser-btn { flex-basis: 100%; color: #d8d4cd; }
+    #account-connect-btn { flex-basis: 100%; color: #d8d4cd; }
 
     /* AI Studio */
     .ai-card { margin-top: 16px; padding: 20px 17px; background: linear-gradient(180deg, #17191c, #111316); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22); }
@@ -244,7 +254,10 @@
       <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#ff6a3d"/><path d="M12.3 8.6v14.8L24.4 16 12.3 8.6Z" fill="#140b07"/></svg>
       <span>CueFrame</span><span class="tag">ANDROID</span>
     </div>
-    <span class="onphone"><i aria-hidden="true"></i>On this phone</span>
+    <div class="topbar-right">
+      <span class="onphone"><i aria-hidden="true"></i>On this phone</span>
+      <button type="button" class="refresh-btn" id="refresh-btn" aria-label="Refresh app" title="Refresh">↻</button>
+    </div>
   </header>
 
   <section class="hero">
@@ -270,9 +283,9 @@
     <div class="account-actions">
       <button type="button" class="btn btn-primary" id="account-signin-btn">Sign in to TikTok</button>
       <button type="button" class="btn btn-ghost" id="account-signout-btn" hidden>Sign out</button>
-      <button type="button" class="btn btn-ghost" id="account-browser-btn">Open TikTok login in browser</button>
+      <button type="button" class="btn btn-ghost" id="account-connect-btn">Connect CueFrame for posting</button>
     </div>
-    <p class="account-note">Sign in through TikTok's own page — it hands off to your TikTok app when installed — to enable automatic posting. The browser button opens TikTok login in your default browser; CueFrame can't use a browser sign-in for posting. CueFrame never sees or stores your password.</p>
+    <p class="account-note">Sign in opens TikTok's login in your default browser — choose any sign-in method there. To enable automatic posting, tap Connect CueFrame for posting and approve TikTok's app sign-in (or its page) once; Android doesn't share browser cookies with CueFrame. CueFrame never sees or stores your password.</p>
   </section>
 
   <section class="card" id="composer" aria-label="Composer">
@@ -296,6 +309,32 @@
     <textarea id="caption" maxlength="4000" placeholder="Write your TikTok caption…" aria-label="Caption"></textarea>
     <div class="under-field"><span class="hint" style="margin:0">CueFrame writes this caption into TikTok Studio.</span><span><span id="count">0</span> / 4,000</span></div>
     <p class="hint">Sounds and other TikTok options are left at TikTok Studio's defaults.</p>
+
+    <section class="ai-card" id="ai-studio" aria-label="AI Studio">
+      <div class="ai-head">
+        <div><p class="kicker">AI Studio</p><h2>Captions &amp; tags.</h2></div>
+        <span class="ai-badge">ON-DEVICE</span>
+      </div>
+      <p class="ai-sub">Caption ideas written on your phone, plus 10 random @mentions from your mutual-friends list.</p>
+      <label class="ai-label" for="ai-topic">Caption topic <span>optional</span></label>
+      <input class="ai-input" id="ai-topic" maxlength="80" placeholder="e.g. morning coffee, beach day" autocomplete="off">
+      <div class="vibes" id="vibes" role="group" aria-label="Caption vibe">
+        <button type="button" class="vibe" data-vibe="any">Surprise me</button>
+        <button type="button" class="vibe" data-vibe="chill">Chill</button>
+        <button type="button" class="vibe" data-vibe="fun">Fun</button>
+        <button type="button" class="vibe" data-vibe="hype">Hype</button>
+        <button type="button" class="vibe" data-vibe="aesthetic">Aesthetic</button>
+      </div>
+      <div class="ai-actions">
+        <button type="button" class="btn btn-primary" id="ai-caption-btn">AI Captioner</button>
+        <button type="button" class="btn btn-ghost" id="ai-tag-btn"><span aria-hidden="true">@</span>&nbsp;AI Tag</button>
+      </div>
+      <div class="tag-summary">
+        <div class="tag-summary-copy"><span class="tag-summary-label">Mutual friends</span><span class="tag-preview" id="tag-preview">No one yet</span></div>
+        <button type="button" class="linkbtn" id="edit-tags-btn">Edit list</button>
+      </div>
+      <p class="ai-note"><strong>AI Captioner</strong> is a template-based on-device idea generator — no language model, no key, no upload. <strong>AI Tag</strong> picks 10 random people from your saved mutual-friends list on each press and appends their @handles to the caption CueFrame posts. Add the people you follow each other with on TikTok; CueFrame can't automatically read your TikTok friend list.</p>
+    </section>
 
     <div class="step"><span class="num">03</span><span>Audience</span></div>
     <select class="date-field" id="privacy" aria-label="Who can see this post">
@@ -324,36 +363,15 @@
     <p class="footnote">At the due time CueFrame uploads the video to TikTok Studio in the background, writes the caption, sets your audience and presses <strong>Post</strong>. Keep CueFrame running, the phone awake and TikTok sign-in active until the card says <strong>Posted to TikTok</strong>.</p>
   </section>
 
-  <section class="ai-card" id="ai-studio" aria-label="AI Studio">
-    <div class="ai-head">
-      <div><p class="kicker">AI Studio</p><h2>Captions &amp; tags.</h2></div>
-      <span class="ai-badge">ON-DEVICE</span>
-    </div>
-    <p class="ai-sub">Caption ideas written on your phone, plus one-tap @mentions from people you choose.</p>
-    <label class="ai-label" for="ai-topic">Caption topic <span>optional</span></label>
-    <input class="ai-input" id="ai-topic" maxlength="80" placeholder="e.g. morning coffee, beach day" autocomplete="off">
-    <div class="vibes" id="vibes" role="group" aria-label="Caption vibe">
-      <button type="button" class="vibe" data-vibe="any">Surprise me</button>
-      <button type="button" class="vibe" data-vibe="chill">Chill</button>
-      <button type="button" class="vibe" data-vibe="fun">Fun</button>
-      <button type="button" class="vibe" data-vibe="hype">Hype</button>
-      <button type="button" class="vibe" data-vibe="aesthetic">Aesthetic</button>
-    </div>
-    <div class="ai-actions">
-      <button type="button" class="btn btn-primary" id="ai-caption-btn">AI Captioner</button>
-      <button type="button" class="btn btn-ghost" id="ai-tag-btn"><span aria-hidden="true">@</span>&nbsp;AI Tag</button>
-    </div>
-    <div class="tag-summary">
-      <div class="tag-summary-copy"><span class="tag-summary-label">People to tag</span><span class="tag-preview" id="tag-preview">No one yet</span></div>
-      <button type="button" class="linkbtn" id="edit-tags-btn">Add people</button>
-    </div>
-    <p class="ai-note"><strong>AI Captioner</strong> is a template-based on-device idea generator — no language model, no key, no upload. <strong>AI Tag</strong> randomly picks 1–3 people from your list each press and appends @handles to the caption CueFrame posts. Pick people you actually want to mention.</p>
-  </section>
-
   <section class="queue" id="queue" aria-label="Queue">
     <div class="queue-head">
       <div><p class="kicker">Queue</p><h2>The pipeline</h2></div>
       <span class="onphone-pill"><i aria-hidden="true"></i>Local</span>
+    </div>
+    <div class="post-stats" aria-label="Post results">
+      <div class="post-stat good"><span class="stat-number" id="stat-posted">0</span><span class="stat-label">Posted</span></div>
+      <div class="post-stat bad"><span class="stat-number" id="stat-unsuccessful">0</span><span class="stat-label">Unsuccessful</span></div>
+      <div class="post-stat review" id="stat-review-wrap" hidden><span class="stat-number" id="stat-review">0</span><span class="stat-label">Needs review</span></div>
     </div>
     <div class="tabs" id="tabs" role="tablist" aria-label="Filter queue">
       <button type="button" class="tab selected" data-filter="all" role="tab">All <span class="tab-count" data-count="all">0</span></button>
@@ -382,8 +400,8 @@
 </div>
 <div class="overlay" id="tags-overlay" hidden>
   <div class="dialog tag-dialog" role="dialog" aria-modal="true" aria-labelledby="tags-title">
-    <h3 id="tags-title">People you can tag</h3>
-    <p>Add TikTok usernames of friends you want AI Tag to mention. They are stored only in CueFrame on this phone.</p>
+    <h3 id="tags-title">Your mutual friends</h3>
+    <p>Add TikTok usernames of mutual friends you want AI Tag to mention. AI Tag picks 10 at random. The list is stored only in CueFrame on this phone.</p>
     <div class="tag-add-row">
       <input id="tag-input" type="text" inputmode="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="30" placeholder="@username" aria-label="TikTok username">
       <button type="button" class="btn btn-primary btn-sm" id="tag-add-btn">Add</button>
@@ -412,7 +430,9 @@
     dialogOk: byId('dialog-ok'), dialogCancel: byId('dialog-cancel'),
     accountAvatar: byId('account-avatar'), accountTitle: byId('account-title'), accountSub: byId('account-sub'),
     accountSigninBtn: byId('account-signin-btn'), accountSignoutBtn: byId('account-signout-btn'),
-    accountBrowserBtn: byId('account-browser-btn'),
+    accountConnectBtn: byId('account-connect-btn'),
+    refreshBtn: byId('refresh-btn'), statPosted: byId('stat-posted'), statUnsuccessful: byId('stat-unsuccessful'),
+    statReviewWrap: byId('stat-review-wrap'), statReview: byId('stat-review'),
     aiTopic: byId('ai-topic'), vibes: byId('vibes'), aiCaptionBtn: byId('ai-caption-btn'), aiTagBtn: byId('ai-tag-btn'),
     tagPreview: byId('tag-preview'), editTagsBtn: byId('edit-tags-btn'),
     tagsOverlay: byId('tags-overlay'), tagInput: byId('tag-input'), tagAddBtn: byId('tag-add-btn'),
@@ -562,6 +582,12 @@
     render();
   }
 
+  function refreshNow() {
+    lastNativeState = null;
+    refreshFromNative();
+    toast('Refreshed', 1400);
+  }
+
   function setDefaultDue() {
     els.due.value = toLocalInput(defaultDueMs());
     els.due.min = toLocalInput(Date.now() + 120000);
@@ -644,7 +670,7 @@
       els.accountSub.textContent = (account.nickname ? account.nickname + ' · ' : '') + 'Signed in with TikTok on this phone';
       els.accountSigninBtn.hidden = true;
       els.accountSignoutBtn.hidden = false;
-      els.accountBrowserBtn.hidden = true;
+      els.accountConnectBtn.hidden = true;
       els.accountSignoutBtn.textContent = 'Sign out of TikTok';
     } else {
       els.accountAvatar.textContent = '♪';
@@ -654,16 +680,18 @@
       els.accountSigninBtn.hidden = false;
       els.accountSigninBtn.textContent = 'Sign in to TikTok';
       els.accountSignoutBtn.hidden = true;
-      els.accountBrowserBtn.hidden = false;
+      els.accountConnectBtn.hidden = false;
     }
   }
 
   els.accountSigninBtn.addEventListener('click', () => {
-    callNativeJson('signInTikTok');
+    const result = callNativeJson('signInTikTok');
+    if (result.ok) toast('Opening TikTok login in your browser…', 2400);
+    else toast(result.error || "Couldn't open the default browser.");
   });
-  els.accountBrowserBtn.addEventListener('click', () => {
-    const result = callNativeJson('openTikTokLoginInBrowser');
-    if (!result.ok) toast(result.error || "Couldn't open the default browser.");
+  els.accountConnectBtn.addEventListener('click', () => {
+    const result = callNativeJson('connectForPosting');
+    if (!result.ok) toast(result.error || "Couldn't open CueFrame sign-in.");
   });
   els.accountSignoutBtn.addEventListener('click', async () => {
     const yes = await askDialog({
@@ -827,23 +855,21 @@
       els.caption.focus();
     } catch (e) {}
   }
+  const AI_TAG_COUNT = 10;
   function handleAiTag() {
-    if (!state.tags.length) {
+    if (state.tags.length < AI_TAG_COUNT) {
       openTagManager();
-      toast('Add a few TikTok usernames first — AI Tag will pick from them.');
+      toast('Add at least ' + AI_TAG_COUNT + ' mutual friends for AI Tag — you have ' + state.tags.length + '.', 4600);
       return;
     }
     hideError();
     let base = captionWithoutAutoTags();
-    let chosen = [];
     let block = '';
     let attempts = 0;
     do {
-      const pool = shuffled(state.tags);
-      chosen = pool.slice(0, 1 + randomInt(Math.min(3, pool.length)));
-      block = chosen.map(handle => '@' + handle).join(' ');
+      block = shuffled(state.tags).slice(0, AI_TAG_COUNT).map(handle => '@' + handle).join(' ');
       attempts++;
-    } while (block === state.lastAutoTags && state.tags.length > 1 && attempts < 6);
+    } while (block === state.lastAutoTags && state.tags.length > AI_TAG_COUNT && attempts < 6);
     const next = base.trim().length ? base + '\n' + block : block;
     if (next.length > 4000) {
       showError('Your caption is full. Free some space before adding tags.');
@@ -852,7 +878,7 @@
     els.caption.value = next;
     state.lastAutoTags = block;
     renderCount();
-    toast('AI Tag added ' + block + '. Press again for a different mix.', 4300);
+    toast('AI Tag added 10 mutual friends. Press again for a different mix.', 4300);
     try {
       els.caption.scrollIntoView({ block: 'center', behavior: 'smooth' });
       els.caption.focus();
@@ -865,7 +891,10 @@
       button.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     const all = state.tags.map(handle => '@' + handle).join(' ');
-    els.tagPreview.textContent = all || 'No one yet — add friends';
+    els.tagPreview.textContent = state.tags.length
+      ? state.tags.length + (state.tags.length === 1 ? ' friend · ' : ' friends · ')
+        + state.tags.slice(0, 3).map(handle => '@' + handle).join(' ') + (state.tags.length > 3 ? ' …' : '')
+      : 'No one yet — add mutual friends';
     els.tagPreview.title = all;
   }
   function resetAiState() {
@@ -882,7 +911,7 @@
   }
   function renderTagList() {
     if (!state.tags.length) {
-      els.tagList.innerHTML = '<div class="tag-empty">No one here yet. Add a TikTok username above.</div>';
+      els.tagList.innerHTML = '<div class="tag-empty">No mutual friends yet. Add a TikTok username above.</div>';
       return;
     }
     els.tagList.innerHTML = state.tags.map(handle =>
@@ -955,6 +984,16 @@
       sent: state.posts.filter(p => p.state === 'sent' || p.state === 'published'
         || p.state === 'failed' || p.state === 'review').length
     };
+  }
+
+  function renderStats() {
+    const posted = state.posts.filter(p => p.state === 'published').length;
+    const unsuccessful = state.posts.filter(p => p.state === 'failed' || p.state === 'missed').length;
+    const review = state.posts.filter(p => p.state === 'review').length;
+    els.statPosted.textContent = posted;
+    els.statUnsuccessful.textContent = unsuccessful;
+    els.statReview.textContent = review;
+    els.statReviewWrap.hidden = review === 0;
   }
 
   function renderTabs() {
@@ -1065,6 +1104,7 @@
     renderBanner();
     renderAi();
     renderTabs();
+    renderStats();
     renderQueue();
     renderDueHint();
   }
@@ -1356,6 +1396,18 @@
   document.querySelectorAll('.chip-btn').forEach((button) => {
     button.addEventListener('click', () => applyPreset(button.dataset.preset));
   });
+  els.refreshBtn.addEventListener('click', refreshNow);
+  let pullStartY = null;
+  document.addEventListener('touchstart', (event) => {
+    pullStartY = window.scrollY <= 0 && event.touches.length === 1 ? event.touches[0].clientY : null;
+  }, { passive: true });
+  document.addEventListener('touchend', (event) => {
+    if (pullStartY !== null && event.changedTouches.length === 1) {
+      const dy = event.changedTouches[0].clientY - pullStartY;
+      if (dy > 85) refreshNow();
+    }
+    pullStartY = null;
+  }, { passive: true });
 
   setDefaultDue();
   render();

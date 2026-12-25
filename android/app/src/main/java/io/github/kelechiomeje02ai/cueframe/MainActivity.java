@@ -70,6 +70,8 @@ public class MainActivity extends Activity {
     private int autoPromptStage = 0;
     private boolean autoPromptAlarmShown = false;
     private boolean autoPromptBatteryShown = false;
+    private boolean browserSignInPending = false;
+    private boolean browserSignInLeft = false;
     private final Map<String, JSONObject> pendingVideos = new ConcurrentHashMap<>();
 
     @Override
@@ -125,6 +127,19 @@ public class MainActivity extends Activity {
         if (pageReady) {
             callJs("window.CueFrame && window.CueFrame.onNativeChange && window.CueFrame.onNativeChange();");
         }
+        if (browserSignInPending && browserSignInLeft) {
+            browserSignInPending = false;
+            browserSignInLeft = false;
+            Toast.makeText(this,
+                    "Back from TikTok? Tap \"Connect CueFrame for posting\" so automatic posting can use your sign-in.",
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (browserSignInPending) browserSignInLeft = true;
     }
 
     private void callJs(String script) {
@@ -446,7 +461,7 @@ public class MainActivity extends Activity {
                 out.put("notificationsAllowed", NotificationHelper.notificationsAllowed(MainActivity.this));
                 out.put("exactAlarmsAllowed", exactAlarmsAllowed());
                 out.put("tiktokInstalled", TikTokShare.isInstalled(MainActivity.this));
-                out.put("version", "1.3.2");
+                out.put("version", "1.4.0");
                 JSONArray tags = new JSONArray();
                 for (String tag : store.tags()) tags.put(tag);
                 out.put("tags", tags);
@@ -480,26 +495,27 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String signInTikTok() {
+            if (!TikTokBrowser.canOpen(MainActivity.this)) {
+                return errorJson("No default browser found. Install or enable a browser, then try again.");
+            }
             runOnUiThread(() -> {
-                try {
-                    startActivity(new Intent(MainActivity.this, LoginActivity.class));
-                } catch (Exception error) {
-                    Log.w(TAG, "Could not open TikTok sign in", error);
+                browserSignInPending = true;
+                browserSignInLeft = false;
+                if (!TikTokBrowser.openLogin(MainActivity.this)) {
+                    browserSignInPending = false;
+                    Toast.makeText(MainActivity.this,
+                            "Couldn't open the default browser. Try again.", Toast.LENGTH_LONG).show();
                 }
             });
             return okJson();
         }
 
         @JavascriptInterface
-        public String openTikTokLoginInBrowser() {
-            if (!TikTokBrowser.canOpen(MainActivity.this)) {
-                return errorJson("No default browser found. Install or enable a browser, then try again.");
-            }
+        public String connectForPosting() {
             runOnUiThread(() -> {
-                if (!TikTokBrowser.openLogin(MainActivity.this)) {
-                    Toast.makeText(MainActivity.this,
-                            "Couldn't open the default browser. Try again.", Toast.LENGTH_LONG).show();
-                }
+                browserSignInPending = false;
+                browserSignInLeft = false;
+                startActivity(new Intent(MainActivity.this, LoginActivity.class));
             });
             return okJson();
         }
