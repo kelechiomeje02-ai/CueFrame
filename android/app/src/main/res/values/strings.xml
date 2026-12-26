@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">CueFrame</string>
+    <string name="tiktok_control_label">CueFrame TikTok app control</string>
+    <string name="tiktok_control_description">Used only during a scheduled CueFrame post: reads TikTok\'s screen and taps Next, caption, audience and Post. Does not read other apps or your password.</string>
 </resources>

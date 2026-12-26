@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CueFrame — Schedule and auto-post TikTok videos from your phone</title>
-  <meta name="description" content="CueFrame is a free Android app that schedules TikTok videos and posts them for you. Sign in to TikTok inside the app, write a caption with AI Captioner, choose Everyone, Friends or Only you, then let CueFrame upload to TikTok Studio and press Post at the time you pick.">
+  <meta name="description" content="CueFrame is a free Android app that schedules TikTok videos and posts them for you. Sign in to TikTok inside the app, write a caption with AI Captioner, choose Everyone, Friends or Only you, then let CueFrame post at the time you pick through TikTok Studio or the faster optional TikTok app route.">
   <meta name="theme-color" content="#0c0d0f">
   <meta property="og:title" content="CueFrame — Post on cue.">
-  <meta property="og:description" content="Schedule TikTok videos from your Android phone and let CueFrame upload to TikTok Studio, write the caption, set the audience and press Post at your chosen time. Free APK.">
+  <meta property="og:description" content="Schedule TikTok videos from your Android phone and let CueFrame write the caption, set the audience and press Post at your chosen time — through TikTok Studio or the optional TikTok app fast route. Free APK.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="android-hero.png">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -224,10 +224,10 @@
         <div class="hero-copy">
           <p class="eyebrow">Android · Free · Runs on your phone</p>
           <h1>Post on cue<span class="dot">.</span></h1>
-          <p class="lede">Schedule TikTok videos from your phone. Sign in to TikTok inside the app, write a caption with <strong>AI Captioner</strong>, choose <strong>Everyone, Friends or Only you</strong>, and let CueFrame upload it to TikTok Studio and press <strong>Post</strong> at the time you pick.</p>
+          <p class="lede">Schedule TikTok videos from your phone. Sign in to TikTok inside the app, write a caption with <strong>AI Captioner</strong>, choose <strong>Everyone, Friends or Only you</strong>, and let CueFrame press <strong>Post</strong> at the time you pick through TikTok Studio — or the faster optional TikTok app route.</p>
           <p class="hero-sub">No CueFrame account. No cloud queue. Automatic posting from your own signed-in session.</p>
           <div class="cta-row">
-            <a class="btn btn-primary btn-lg" href="https://github.com/kelechiomeje02-ai/CueFrame/releases/download/v1.4.2/CueFrame-v1.4.2.apk" rel="noopener">
+            <a class="btn btn-primary btn-lg" href="https://github.com/kelechiomeje02-ai/CueFrame/releases/download/v1.5.0/CueFrame-v1.5.0.apk" rel="noopener">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 20h16"/></svg>
               Download APK
             </a>
@@ -236,7 +236,7 @@
               View source on GitHub
             </a>
           </div>
-          <p class="hero-meta"><span>v1.4.2</span> · Android 8.0+ · APK · 1.0 MB</p>
+          <p class="hero-meta"><span>v1.5.0</span> · Android 8.0+ · APK · 1.0 MB</p>
         </div>
 
         <div class="phone-wrap">
@@ -261,7 +261,7 @@
       <div class="wrap">
         <p class="kicker">What it does</p>
         <h2>Everything you need to post on time — from your phone.</h2>
-        <p class="section-lede">CueFrame is a small local studio: a composer, a queue, an Android alarm and a foreground uploader that drives TikTok Studio using your own signed-in session.</p>
+        <p class="section-lede">CueFrame is a small local studio: a composer, a queue, an Android alarm and a foreground uploader that drives TikTok Studio using your own signed-in session — or optionally the installed TikTok app.</p>
 
         <div class="feature-grid">
           <article class="feature">
@@ -292,7 +292,7 @@
           <article class="feature">
             <div class="icon" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-2.5 7-2.5 9h17c0-2-2.5-2-2.5-9ZM10 21h4"/></svg></div>
             <h3>Posts without the final tap</h3>
-            <p>At the due time an Android alarm wakes CueFrame's foreground service. It uploads your video to TikTok Studio, writes the caption, sets the audience and presses <strong>Post</strong> — then tells you what TikTok reported.</p>
+            <p>At the due time an Android alarm wakes CueFrame's foreground service. With <strong>TikTok app control</strong> ON it opens the installed TikTok app; otherwise it uploads your video to TikTok Studio. It fills the caption and audience, presses <strong>Post</strong> and tells you what TikTok reported.</p>
           </article>
           <article class="feature">
             <div class="icon" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.3" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.3 7-5.3s6.2 1.7 7 5.3"/></svg></div>
@@ -333,12 +333,16 @@
             </li>
             <li class="step">
               <span class="step-num" aria-hidden="true">05</span>
+              <div><h3>Optional: TikTok app fast route</h3><p>Turn on <strong>TikTok app control</strong> in CueFrame, confirm the in-app disclosure, then allow CueFrame's <strong>TikTok-only Accessibility service</strong> and <strong>Display over other apps</strong> in Android Settings. At the due time CueFrame opens the installed TikTok app with the video, sets the caption and audience, taps <strong>Post</strong> and reports the result. If that route stops before Post it falls back to TikTok Studio; once Post is tapped it never retries automatically. Posts on this route use the TikTok account signed in to the app.</p></div>
+            </li>
+            <li class="step">
+              <span class="step-num" aria-hidden="true">06</span>
               <div><h3>You see the result</h3><p>When TikTok Studio confirms <em>Video published</em>, the card becomes <strong>Posted to TikTok</strong> with a <strong>View on TikTok</strong> link when one was captured. If something fails before Post, it's <strong>Couldn't post</strong> (retry is safe). If CueFrame pressed Post but can't confirm — or was interrupted — it's <strong>Needs review</strong>: check your profile first.</p></div>
             </li>
           </ol>
           <div class="callout">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5M12 16.5h.01"/><circle cx="12" cy="12" r="9"/></svg>
-            <p><strong>Not a TikTok API.</strong> CueFrame drives TikTok Studio's web uploader using your own signed-in web session. TikTok can change that page, ask for verification or limit uploads. Keep the phone online and CueFrame running around the due time.</p>
+            <p><strong>Not a TikTok API.</strong> CueFrame drives TikTok Studio's web uploader using your own signed-in web session, or — when TikTok app control is enabled — TikTok's own Android app through an Accessibility service restricted to TikTok and active only during a scheduled CueFrame post. TikTok can change its pages or app, ask for verification or limit uploads. Keep the phone online and CueFrame running around the due time.</p>
           </div>
         </div>
 
@@ -407,7 +411,7 @@
           <div class="req">
             <span class="req-tag">Permissions</span>
             <h3>Notifications, alarms &amp; background</h3>
-            <p>On first launch CueFrame automatically opens the system prompts for notifications, Alarms &amp; reminders and battery-optimisation exemption (you still approve each one). Allow notifications for the ongoing <em>Posting status</em> and results, and Alarms &amp; reminders for timing. Let CueFrame run in the background around the due time; a partial wake lock is held only while uploading. In-app banners remain for anything you skip.</p>
+            <p>On first launch CueFrame automatically opens the system prompts for notifications, Alarms &amp; reminders and battery-optimisation exemption (you still approve each one). Allow notifications for the ongoing <em>Posting status</em> and results, and Alarms &amp; reminders for timing. Let CueFrame run in the background around the due time; a partial wake lock is held only while uploading. In-app banners remain for anything you skip. The optional <strong>TikTok app control</strong> fast route also asks you to confirm an in-app disclosure, then allow CueFrame's TikTok-only Accessibility service and Display over other apps in Android Settings.</p>
           </div>
         </div>
       </div>
@@ -423,33 +427,34 @@
           <div class="download-grid">
             <div>
               <div class="cta-row" style="margin-top: 0;">
-                <a class="btn btn-primary btn-lg" href="https://github.com/kelechiomeje02-ai/CueFrame/releases/download/v1.4.2/CueFrame-v1.4.2.apk" rel="noopener">
+                <a class="btn btn-primary btn-lg" href="https://github.com/kelechiomeje02-ai/CueFrame/releases/download/v1.5.0/CueFrame-v1.5.0.apk" rel="noopener">
                   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 20h16"/></svg>
-                  Download CueFrame-v1.4.2.apk
+                  Download CueFrame-v1.5.0.apk
                 </a>
                 <a class="btn btn-ghost btn-lg" href="https://github.com/kelechiomeje02-ai/CueFrame" rel="noopener">Browse the source</a>
               </div>
-              <p class="win-badge"><span class="pulse" aria-hidden="true"></span> v1.4.2 · Android 8.0+ · APK · 1.0 MB</p>
+              <p class="win-badge"><span class="pulse" aria-hidden="true"></span> v1.5.0 · Android 8.0+ · APK · 1.0 MB</p>
 
               <p class="mini-title">Install on your phone</p>
               <ol class="setup">
-                <li><span>Open this page on your <strong>Android phone</strong> and tap <strong>Download CueFrame-v1.4.2.apk</strong>.</span></li>
+                <li><span>Open this page on your <strong>Android phone</strong> and tap <strong>Download CueFrame-v1.5.0.apk</strong>.</span></li>
                 <li><span>Open the downloaded file. If Android asks, allow your browser or file manager to <strong>install unknown apps</strong>, then confirm.</span></li>
                 <li><span>Open <strong>CueFrame</strong>. It automatically opens the Android prompts for notifications, Alarms &amp; reminders and battery-optimisation exemption — approve them. Then tap <strong>Sign in to TikTok</strong> and sign in on TikTok's own login page inside CueFrame (phone/email/username, or TikTok's <strong>Use TikTok app</strong> option on the page). When it finishes, CueFrame shows your handle. Keep the phone online and let CueFrame run in the background.</span></li>
+                <li><span>Optional, faster: find the <strong>TikTok app control</strong> card, tap <strong>Enable TikTok app control</strong>, confirm the disclosure, then allow <strong>CueFrame TikTok app control</strong> in Android Accessibility and <strong>Display over other apps</strong>. The card turns <strong>ON</strong>. Scheduled posts then use the TikTok account signed in to the installed app.</span></li>
                 <li><span>Pick a video. Write a caption or tap <strong>AI Captioner</strong>; add mutual friends under <strong>Mutual friends</strong> and press <strong>AI Tag</strong> for a random mix. Choose <strong>Everyone</strong>, <strong>Friends</strong> or <strong>Only you</strong>, pick a time and tap <strong>Schedule post</strong> — or <strong>Save draft</strong>.</span></li>
-                <li><span>At the due time CueFrame uploads to TikTok Studio, sets the caption and audience, and presses <strong>Post</strong>. Watch the card: <strong>Posted to TikTok</strong>, <strong>Couldn't post</strong> (Retry now), or <strong>Needs review</strong> (check your TikTok profile first).</span></li>
+                <li><span>At the due time CueFrame uses TikTok app control when it's ON (otherwise TikTok Studio), sets the caption and audience, and presses <strong>Post</strong>. Watch the card: <strong>Posted to TikTok</strong>, <strong>Couldn't post</strong> (Retry now), or <strong>Needs review</strong> (check your TikTok profile first).</span></li>
               </ol>
             </div>
 
             <div class="note-box">
               <h3>Verify your download</h3>
-              <p style="margin-top: 6px;">SHA-256 of <code>CueFrame-v1.4.2.apk</code>:</p>
-              <pre class="code">f0036b0b6c7abd0e9aa0a0a626d82102
-8699107670bc7aac753aedf454bcfc70</pre>
+              <p style="margin-top: 6px;">SHA-256 of <code>CueFrame-v1.5.0.apk</code>:</p>
+              <pre class="code">d0d47600d6b2f61dd095acde73c1e91e
+14515c957dc70d1c662eb23ec5ca6cea</pre>
               <h3 style="margin-top: 24px;">Permissions, explained</h3>
-              <p>CueFrame asks for INTERNET (to load TikTok's login and Studio pages and upload your scheduled video), notifications, alarms &amp; reminders, foreground-service/data-sync, a wake lock held only during an upload, boot re-arming, vibration and the legacy full-screen cue. There is <strong>no CueFrame backend</strong>: your queue, videos and tag list stay on the phone.</p>
+              <p>CueFrame asks for INTERNET (to load TikTok's login and Studio pages and upload your scheduled video), notifications, alarms &amp; reminders, foreground-service/data-sync, a wake lock held only during an upload, boot re-arming, vibration and the legacy full-screen cue. The optional TikTok app fast route adds Display over other apps and an Accessibility service that Android restricts to TikTok's packages and CueFrame activates only during a scheduled post. There is <strong>no CueFrame backend</strong>: your queue, videos and tag list stay on the phone.</p>
               <h3 style="margin-top: 24px;">Good to know</h3>
-              <p><strong>Signing in inside CueFrame is required and is the account CueFrame posts with.</strong> Signing in again as a different account while a post is scheduled makes CueFrame stop that post safely. Sounds, cover, location and other Studio options stay at TikTok's defaults. Automatic posting drives TikTok Studio's web page, not an official API — TikTok can change it. Keep the phone online and don't force-stop CueFrame around the due time.</p>
+              <p><strong>Signing in inside CueFrame is required to schedule.</strong> Studio posts use that web session, so signing in again as a different account stops a scheduled Studio post safely. With TikTok app control ON, the post uses the TikTok account signed in to the installed app — make sure it's the account you want. Sounds, cover, location and other Studio options stay at TikTok's defaults. Automatic posting drives TikTok Studio's web page or, with app control ON, TikTok's app screens — not an official API — so TikTok can change either. Keep the phone online and don't force-stop CueFrame around the due time.</p>
               <p class="fine">Building from source, platform requirements and the full notes are in the <a href="https://github.com/kelechiomeje02-ai/CueFrame#readme" rel="noopener">README</a>. The original Windows desktop source is also <a href="https://github.com/kelechiomeje02-ai/CueFrame#windows-desktop-source" rel="noopener">still in the repository</a>.</p>
             </div>
           </div>
@@ -465,7 +470,7 @@
         <div class="honest-grid">
           <div class="honest">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11.5V7a2 2 0 1 1 4 0v4.5"/><path d="M7.5 10h7A2.5 2.5 0 0 1 17 12.5v4A2.5 2.5 0 0 1 14.5 19h-5A2.5 2.5 0 0 1 7 16.5v-4A2.5 2.5 0 0 1 9.5 10Z"/></svg>
-            <div><h3>Automatic posting is Studio UI automation</h3><p>CueFrame no longer asks for a final tap: it uploads the video through TikTok Studio's upload page, writes the caption, selects the audience and clicks Studio's real <strong>Post</strong> button. That is automation of TikTok's website, not a TikTok API or an integration TikTok endorses. TikTok can change the page, require verification or limit uploads; then a post can end as <strong>Couldn't post</strong> or <strong>Needs review</strong>.</p></div>
+            <div><h3>Automatic posting is UI automation</h3><p>CueFrame no longer asks for a final tap: it uploads the video through TikTok Studio's upload page, writes the caption, selects the audience and clicks Studio's real <strong>Post</strong> button — or, with TikTok app control ON, it drives TikTok's own Android share/compose screens through an Accessibility service limited to TikTok. That is automation of TikTok's surface, not a TikTok API or an integration TikTok endorses. TikTok can change the page or app, require verification or limit uploads; then a post can end as <strong>Couldn't post</strong> or <strong>Needs review</strong>.</p></div>
           </div>
           <div class="honest">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.3" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.3 7-5.3s6.2 1.7 7 5.3"/></svg>

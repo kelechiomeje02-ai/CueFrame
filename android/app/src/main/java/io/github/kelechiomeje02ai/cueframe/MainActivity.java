@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.AlarmManager;
 import android.content.ContentResolver;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -352,6 +353,31 @@ public class MainActivity extends Activity {
         runOnUiThread(this::launchExactAlarmSettings);
     }
 
+    private void openAccessibilityDetails() {
+        try {
+            Intent intent = new Intent("android.settings.ACCESSIBILITY_DETAILS_SETTINGS");
+            intent.putExtra("android.provider.extra.ACCESSIBILITY_SERVICE_COMPONENT_NAME",
+                    new ComponentName(this, TikTokControlService.class).flattenToString());
+            startActivity(intent);
+        } catch (Exception error) {
+            try {
+                startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+            } catch (Exception ignored) {}
+        }
+    }
+
+    private void openOverlaySettings() {
+        try {
+            startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:" + getPackageName())));
+        } catch (Exception error) {
+            try {
+                startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:" + getPackageName())));
+            } catch (Exception ignored) {}
+        }
+    }
+
     private String upsert(String payload, boolean schedule) {
         try {
             JSONObject in = new JSONObject(payload);
@@ -466,7 +492,14 @@ public class MainActivity extends Activity {
                 out.put("notificationsAllowed", NotificationHelper.notificationsAllowed(MainActivity.this));
                 out.put("exactAlarmsAllowed", exactAlarmsAllowed());
                 out.put("tiktokInstalled", TikTokShare.isInstalled(MainActivity.this));
-                out.put("version", "1.4.2");
+                boolean controlEnabled = TikTokControlService.isEnabled(MainActivity.this);
+                boolean overlayAllowed = Settings.canDrawOverlays(MainActivity.this);
+                out.put("tiktokControlEnabled", controlEnabled);
+                out.put("tiktokControlConnected", TikTokControlService.isConnected());
+                out.put("overlayAllowed", overlayAllowed);
+                out.put("tiktokControlReady", controlEnabled && TikTokControlService.isConnected()
+                        && overlayAllowed && TikTokShare.isInstalled(MainActivity.this));
+                out.put("version", "1.5.0");
                 JSONArray tags = new JSONArray();
                 for (String tag : store.tags()) tags.put(tag);
                 out.put("tags", tags);
@@ -670,6 +703,20 @@ public class MainActivity extends Activity {
                 openExactAlarmAccess();
             }
             return "true";
+        }
+
+        @JavascriptInterface
+        public String openTikTokControlSettings() {
+            runOnUiThread(() -> {
+                if (!TikTokControlService.isEnabled(MainActivity.this)) {
+                    openAccessibilityDetails();
+                } else if (!Settings.canDrawOverlays(MainActivity.this)) {
+                    openOverlaySettings();
+                } else {
+                    openAccessibilityDetails();
+                }
+            });
+            return okJson();
         }
     }
 }

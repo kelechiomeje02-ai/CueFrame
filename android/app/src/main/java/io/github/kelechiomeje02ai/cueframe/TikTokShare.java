@@ -63,6 +63,9 @@ public final class TikTokShare {
         if (post.caption != null && !post.caption.isEmpty()) send.putExtra(Intent.EXTRA_TEXT, post.caption);
         send.setClipData(ClipData.newUri(context.getContentResolver(), "CueFrame video", uri));
         send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        if (!(context instanceof android.app.Activity)) {
+            send.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        }
 
         String pkg = findTikTok(context, send);
         if (pkg == null) {

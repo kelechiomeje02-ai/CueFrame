@@ -207,6 +207,15 @@
     .account-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 13px; }
     .account-actions .btn { flex: 1; min-width: 128px; padding: 9px 12px; border-radius: 11px; font-size: 0.8rem; }
     .account-note { margin-top: 10px; color: var(--faint); font-size: 0.69rem; line-height: 1.5; }
+    .control-card { margin-top: 14px; padding: 16px; background: linear-gradient(180deg, #17191c, #111316); border: 1px solid var(--line); border-radius: 20px; }
+    .control-card.ready { border-color: rgba(142, 224, 169, 0.3); }
+    .control-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .control-head h2 { margin: 0; font-size: 1.08rem; line-height: 1.25; letter-spacing: -0.015em; }
+    .control-badge { flex: none; margin-top: 2px; padding: 4px 9px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 0.56rem; font-weight: 750; letter-spacing: 0.1em; }
+    .control-badge.on { color: var(--ok); border-color: rgba(142, 224, 169, 0.3); background: rgba(142, 224, 169, 0.08); }
+    .control-copy { margin: 8px 0 0; color: var(--muted); font-size: 0.77rem; line-height: 1.5; }
+    .control-card .btn { width: 100%; margin-top: 11px; padding: 9px 12px; font-size: 0.8rem; }
+    .control-note { margin: 9px 0 0; color: var(--faint); font-size: 0.68rem; line-height: 1.5; }
 
     /* AI Studio */
     .ai-card { margin-top: 16px; padding: 20px 17px; background: linear-gradient(180deg, #17191c, #111316); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22); }
@@ -284,6 +293,16 @@
       <button type="button" class="btn btn-ghost" id="account-signout-btn" hidden>Sign out</button>
     </div>
     <p class="account-note">Opens TikTok's own login page inside CueFrame. Sign in there with phone/email/username, the TikTok app hand-off, or another option TikTok offers. CueFrame saves your handle and uses the same session to upload and post scheduled videos. CueFrame never sees or stores your password.</p>
+  </section>
+
+  <section class="control-card" id="control-card" aria-label="TikTok app control">
+    <div class="control-head">
+      <div><p class="kicker">Fast route</p><h2>TikTok app control</h2></div>
+      <span class="control-badge" id="control-badge">OFF</span>
+    </div>
+    <p class="control-copy" id="control-copy">Turn on TikTok app control to have CueFrame open your TikTok app, fill the caption and audience, and tap Post for scheduled videos.</p>
+    <button type="button" class="btn btn-ghost" id="control-btn">Enable TikTok app control</button>
+    <p class="control-note" id="control-note"></p>
   </section>
 
   <section class="card" id="composer" aria-label="Composer">
@@ -428,6 +447,8 @@
     dialogOk: byId('dialog-ok'), dialogCancel: byId('dialog-cancel'),
     accountAvatar: byId('account-avatar'), accountTitle: byId('account-title'), accountSub: byId('account-sub'),
     accountSigninBtn: byId('account-signin-btn'), accountSignoutBtn: byId('account-signout-btn'),
+    controlCard: byId('control-card'), controlBadge: byId('control-badge'), controlCopy: byId('control-copy'),
+    controlBtn: byId('control-btn'), controlNote: byId('control-note'),
     refreshBtn: byId('refresh-btn'), statPosted: byId('stat-posted'), statUnsuccessful: byId('stat-unsuccessful'),
     statReviewWrap: byId('stat-review-wrap'), statReview: byId('stat-review'),
     aiTopic: byId('ai-topic'), vibes: byId('vibes'), aiCaptionBtn: byId('ai-caption-btn'), aiTagBtn: byId('ai-tag-btn'),
@@ -446,6 +467,10 @@
     notificationsAllowed: true,
     exactAlarmsAllowed: true,
     tiktokInstalled: true,
+    tiktokControlEnabled: false,
+    tiktokControlConnected: false,
+    overlayAllowed: false,
+    tiktokControlReady: false,
     account: { signedIn: false, handle: '', nickname: '' },
     tags: [],
     vibe: 'any',
@@ -568,6 +593,10 @@
       state.notificationsAllowed = !!raw.notificationsAllowed;
       state.exactAlarmsAllowed = !!raw.exactAlarmsAllowed;
       state.tiktokInstalled = !!raw.tiktokInstalled;
+      state.tiktokControlEnabled = !!raw.tiktokControlEnabled;
+      state.tiktokControlConnected = !!raw.tiktokControlConnected;
+      state.overlayAllowed = !!raw.overlayAllowed;
+      state.tiktokControlReady = !!raw.tiktokControlReady;
       state.account = raw.tiktokAccount && typeof raw.tiktokAccount === 'object'
         ? raw.tiktokAccount
         : { signedIn: false, handle: '', nickname: '' };
@@ -681,6 +710,17 @@
 
   els.accountSigninBtn.addEventListener('click', () => {
     callNativeJson('signInTikTok');
+  });
+  els.controlBtn.addEventListener('click', async () => {
+    if (!state.tiktokControlEnabled && !state.tiktokControlReady) {
+      const yes = await askDialog({
+        title: 'Allow CueFrame to control TikTok?',
+        message: "CueFrame will use Android Accessibility to read TikTok's screen and tap Next, caption, audience and Post — only while a scheduled CueFrame post runs. It can't read your password or other apps. Posts use the TikTok account signed in to the app. You'll confirm the permission in Android Settings.",
+        okLabel: 'Open settings', cancelLabel: 'Not now'
+      });
+      if (!yes) return;
+    }
+    callNativeJson('openTikTokControlSettings');
   });
   els.accountSignoutBtn.addEventListener('click', async () => {
     const yes = await askDialog({
@@ -1085,8 +1125,51 @@
     els.queueList.innerHTML = list.map(cardHtml).join('');
   }
 
+  function renderControl() {
+    const ready = !!state.tiktokControlReady;
+    const enabled = !!state.tiktokControlEnabled;
+    const connected = !!state.tiktokControlConnected;
+    const installed = !!state.tiktokInstalled;
+    els.controlCard.classList.toggle('ready', ready);
+    els.controlBadge.classList.toggle('on', ready);
+    els.controlBtn.hidden = false;
+    if (ready) {
+      els.controlBadge.textContent = 'ON';
+      els.controlCopy.textContent = 'Scheduled posts use your TikTok app first: CueFrame opens TikTok, fills the caption and audience, and taps Post. If the app route stops before Post, CueFrame falls back to TikTok Studio.';
+      els.controlBtn.hidden = true;
+      els.controlNote.textContent = 'TikTok app control only acts on TikTok, and only while a scheduled CueFrame post is running. Posts use the TikTok account signed in to the app. Manage it any time in Android Settings → Accessibility.';
+      return;
+    }
+    if (!installed) {
+      els.controlBadge.textContent = 'UNAVAILABLE';
+      els.controlCopy.textContent = "TikTok isn't installed on this phone, so CueFrame will keep using TikTok Studio in the background.";
+      els.controlBtn.hidden = true;
+      els.controlNote.textContent = '';
+      return;
+    }
+    if (!enabled) {
+      els.controlBadge.textContent = 'OFF';
+      els.controlCopy.textContent = 'Turn on TikTok app control to have CueFrame open your TikTok app, fill the caption and audience, and tap Post for scheduled videos.';
+      els.controlBtn.textContent = 'Enable TikTok app control';
+      els.controlNote.textContent = 'Step 1 of 2: enable “CueFrame TikTok app control” in Android Accessibility settings. If Android says “Restricted setting”, open CueFrame App info → ⋮ → Allow restricted settings, then try again. CueFrame only acts on TikTok, only while a scheduled post is running.';
+      return;
+    }
+    if (!connected) {
+      els.controlBadge.textContent = 'STARTING';
+      els.controlCopy.textContent = 'Accessibility is enabled. Android is connecting the TikTok control service — this usually takes a moment.';
+      els.controlBtn.textContent = 'Continue TikTok app control setup';
+      els.controlNote.textContent = 'Tap to finish the remaining Android setting (or reopen accessibility if the service stays disconnected).';
+      return;
+    }
+    els.controlBadge.textContent = 'ONE STEP LEFT';
+    els.controlCopy.textContent = 'Accessibility is on. Allow “Display over other apps” for CueFrame so it can bring TikTok to the front at your scheduled time.';
+    els.controlBtn.textContent = 'Allow display over other apps';
+    els.controlNote.textContent = 'Step 2 of 2. Return to CueFrame after allowing it; TikTok app control turns ON automatically.';
+  }
+
   function render() {
     renderAccount();
+    renderControl();
     renderSteps();
     renderVideo();
     renderCount();
