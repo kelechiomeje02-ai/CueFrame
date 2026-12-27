@@ -79,8 +79,8 @@ public final class PostingPlan {
     }
 
     private static boolean holdsASlot(Post post) {
-        return Post.SCHEDULED.equals(post.state) || Post.STAGING.equals(post.state)
-                || Post.POSTING.equals(post.state) || Post.DUE.equals(post.state);
+        return Post.SCHEDULED.equals(post.state) || Post.POSTING.equals(post.state)
+                || Post.DUE.equals(post.state);
     }
 
     /**

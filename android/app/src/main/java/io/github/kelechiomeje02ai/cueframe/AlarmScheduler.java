@@ -17,7 +17,6 @@ public final class AlarmScheduler {
     static final String EXTRA_POST_ID = "post_id";
     private static final int WATCHDOG_DELAY_MS = 30_000;
     private static final int WATCHDOG_XOR = 0x5F3A91;
-    private static final int BUFFER_CHECK_XOR = 0x4C2B77;
 
     private AlarmScheduler() {}
 
@@ -78,49 +77,13 @@ public final class AlarmScheduler {
         if (postId == null) return;
         AlarmManager alarmManager = context.getSystemService(AlarmManager.class);
         int mainCode = postId.hashCode();
-        int[] codes = {mainCode, mainCode ^ WATCHDOG_XOR, mainCode ^ BUFFER_CHECK_XOR};
+        int[] codes = {mainCode, mainCode ^ WATCHDOG_XOR};
         for (int i = 0; i < codes.length; i++) {
-            PendingIntent pending;
-            if (i == 2) {
-                pending = bufferCheckIntent(context, postId, PendingIntent.FLAG_NO_CREATE);
-            } else {
-                pending = pendingIntent(context, postId, codes[i], i == 1,
-                        PendingIntent.FLAG_NO_CREATE);
-            }
+            PendingIntent pending = pendingIntent(context, postId, codes[i], i == 1,
+                    PendingIntent.FLAG_NO_CREATE);
             if (pending == null) continue;
             if (alarmManager != null) alarmManager.cancel(pending);
             pending.cancel();
-        }
-    }
-
-    private static PendingIntent bufferCheckIntent(Context context, String postId, int flags) {
-        Intent intent = new Intent(context, ReminderReceiver.class)
-                .setAction(ACTION_CUE)
-                .putExtra(EXTRA_POST_ID, postId)
-                .putExtra("cueframe_buffer_check", true);
-        return PendingIntent.getBroadcast(context, postId.hashCode() ^ BUFFER_CHECK_XOR, intent,
-                flags | PendingIntent.FLAG_IMMUTABLE);
-    }
-
-    /**
-     * Buffer publishes remotely, so this is only a local status check. It never starts the
-     * on-device uploader and is safe to replace or drop when the phone is offline.
-     */
-    public static void scheduleBufferCheck(Context context, Post post, long when) {
-        AlarmManager alarmManager = context.getSystemService(AlarmManager.class);
-        if (alarmManager == null || post == null || post.id == null) return;
-        PendingIntent pending = bufferCheckIntent(context, post.id, PendingIntent.FLAG_UPDATE_CURRENT);
-        try {
-            boolean exact = Build.VERSION.SDK_INT < 31 || alarmManager.canScheduleExactAlarms();
-            if (exact) {
-                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, pending);
-            } else {
-                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, pending);
-            }
-        } catch (SecurityException error) {
-            try {
-                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, pending);
-            } catch (Exception ignored) {}
         }
     }
 }

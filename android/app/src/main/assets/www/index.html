@@ -240,24 +240,7 @@
     .ai-note { margin-top: 11px; color: var(--faint); font-size: 0.69rem; line-height: 1.5; }
     .ai-note strong { color: #bcb8b1; font-weight: 600; }
 
-    /* Buffer Cloud fast lane */
-    .cloud-card { margin-top: 14px; padding: 16px; background: linear-gradient(180deg, #151b21, #111418); border: 1px solid rgba(86, 156, 214, 0.24); border-radius: 20px; }
-    .cloud-card.connected { border-color: rgba(142, 224, 169, 0.3); }
-    .cloud-card .control-badge.on { color: #9bd8ff; border-color: rgba(86, 156, 214, 0.35); background: rgba(86, 156, 214, 0.1); }
-    .api-key-field { display: block; width: 100%; margin-top: 11px; padding: 11px 12px; color: var(--text); background: var(--field); border: 1px solid var(--line-strong); border-radius: 11px; font-size: 0.84rem; }
-    .api-key-field::placeholder { color: #6f6c67; }
-    .buffer-actions { display: flex; align-items: center; gap: 8px; margin-top: 9px; }
-    .buffer-actions .btn { flex: 1; padding: 9px 12px; font-size: 0.8rem; }
-    .buffer-actions .linkbtn { padding-top: 8px; padding-bottom: 8px; white-space: nowrap; }
-    .channel-list { display: grid; gap: 7px; margin-top: 9px; }
-    .channel-option { display: flex; align-items: flex-start; gap: 9px; padding: 10px 11px; border: 1px solid var(--line); border-radius: 11px; background: rgba(255, 255, 255, 0.025); color: #e7e3dc; font-size: 0.8rem; line-height: 1.4; }
-    .channel-option input { margin-top: 2px; accent-color: var(--accent); }
-    .channel-option small { display: block; color: var(--faint); font-size: 0.69rem; margin-top: 2px; }
-    .channel-option .channel-issue { display: block; color: #ffc7bd; font-size: 0.7rem; margin-top: 3px; }
-    .cloud-card .btn { width: 100%; margin-top: 10px; padding: 9px 12px; font-size: 0.8rem; }
-    .buffer-error { color: #ffc7bd !important; }
-
-    /* Weekly posting plan (Buffer-style next slot queue) */
+    /* Weekly posting plan: next-slot queue */
     .plan-card { margin-top: 14px; padding: 16px; background: linear-gradient(180deg, #17191c, #111316); border: 1px solid var(--line); border-radius: 20px; }
     .plan-slots { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; }
     .plan-slot { display: inline-flex; align-items: center; gap: 4px; padding: 4px 5px 4px 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); color: #d6d2cc; font-size: 0.7rem; }
@@ -283,11 +266,7 @@
     .mode-hint strong { color: #e9e5de; font-weight: 650; }
 
     /* Queue progress, routes and stages */
-    .post.state-staging { border-color: rgba(86, 156, 214, 0.45); background: linear-gradient(180deg, #151b21, #131518); }
-    .state-staging .state-chip { color: #a9dcff; background: rgba(86, 156, 214, 0.13); }
-    .state-staging .state-chip::before { animation: cf-pulse 1s ease-in-out infinite; }
     .route-badge { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); color: #bbb7b0; font-size: 0.61rem; font-weight: 650; }
-    .route-buffer { color: #a9dcff; border-color: rgba(86, 156, 214, 0.24); background: rgba(86, 156, 214, 0.08); }
     .route-notify { color: #e8ca99; border-color: rgba(255, 210, 138, 0.22); background: rgba(255, 210, 138, 0.06); }
     .progress-wrap { display: flex; align-items: center; gap: 9px; margin-top: 10px; }
     .progress-track { flex: 1; height: 6px; overflow: hidden; border-radius: 999px; background: rgba(255, 255, 255, 0.08); }
@@ -327,7 +306,7 @@
   <section class="hero">
     <p class="eyebrow">Schedule TikTok from your phone</p>
     <h1>Post on cue<span class="dot">.</span></h1>
-    <p class="lede">Pick a video, write the caption, choose when. Then let <strong>CueFrame post automatically</strong>, remind you to finish in TikTok, or upload early through <strong>Buffer Cloud</strong> and let it publish for you.</p>
+    <p class="lede">Pick a video, write the caption, choose when. Then let <strong>CueFrame post it automatically</strong> through your TikTok session or app — or choose <strong>Remind me</strong> to finish in TikTok yourself. No API keys, no third-party scheduler.</p>
     <div class="banner" id="banner" hidden>
       <span class="warn" aria-hidden="true">!</span>
       <div class="banner-copy"><strong id="banner-title"></strong><span id="banner-text"></span></div>
@@ -361,38 +340,12 @@
     <p class="control-note" id="control-note"></p>
   </section>
 
-  <section class="cloud-card" id="buffer-card" aria-label="Buffer Cloud">
-    <div class="control-head">
-      <div><p class="kicker">Buffer Cloud · optional</p><h2 id="buffer-title">Not connected</h2></div>
-      <span class="control-badge" id="buffer-badge">OFF</span>
-    </div>
-    <p class="control-copy" id="buffer-copy">Connect Buffer to upload a video now in resumable parts and let Buffer’s TikTok integration publish it at the due time — even if this phone is offline then.</p>
-    <div id="buffer-connect">
-      <input class="api-key-field" id="buffer-token" type="password" placeholder="Paste Buffer API key" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Buffer API key">
-      <div class="buffer-actions">
-        <button type="button" class="btn btn-primary" id="buffer-connect-btn">Connect Buffer</button>
-        <button type="button" class="linkbtn" id="buffer-open-settings">Get a key ↗</button>
-      </div>
-      <p class="control-note">Optional. The key stays in CueFrame’s private app storage. Use a Buffer API key with <strong>account:read</strong>, <strong>posts:read</strong>, <strong>posts:write</strong> and <strong>assets:write</strong>, and connect your TikTok channel inside Buffer first.</p>
-    </div>
-    <div id="buffer-channels" hidden>
-      <p class="control-note">Choose which TikTok channel CueFrame should schedule to in Buffer.</p>
-      <div class="channel-list" id="buffer-channel-list"></div>
-      <button type="button" class="btn btn-primary" id="buffer-choose-btn">Link selected TikTok channel</button>
-    </div>
-    <div id="buffer-connected" hidden>
-      <p class="control-note" id="buffer-connected-copy"></p>
-      <button type="button" class="btn btn-ghost" id="buffer-disconnect-btn">Disconnect Buffer</button>
-    </div>
-    <p class="control-note buffer-error" id="buffer-error" role="alert" hidden></p>
-  </section>
-
   <section class="plan-card" id="plan-card" aria-label="Posting plan">
     <div class="control-head">
       <div><p class="kicker">Posting plan</p><h2>Next-slot queue</h2></div>
       <span class="control-badge" id="plan-badge">0 SLOTS</span>
     </div>
-    <p class="control-copy">Save recurring weekly times, then choose <strong>Next slot</strong> in the composer. CueFrame fills the earliest open slot — one post per time, like Buffer’s queue.</p>
+    <p class="control-copy">Save recurring weekly times, then choose <strong>Next slot</strong> in the composer. CueFrame fills the earliest open slot — one post per time.</p>
     <div class="plan-slots" id="plan-slots"></div>
     <div class="plan-add-row">
       <select id="plan-day" class="plan-field" aria-label="Days for this posting time">
@@ -462,11 +415,10 @@
       <p class="ai-note"><strong>AI Captioner</strong> is a template-based on-device idea generator — no language model, no key, no upload. <strong>AI Tag</strong> picks 10 random people from your saved mutual-friends list on each press and appends their @handles to the caption CueFrame posts. Add the people you follow each other with on TikTok; CueFrame can't automatically read your TikTok friend list.</p>
     </section>
 
-    <div class="step"><span class="num">03</span><span>Publish route</span></div>
+    <div class="step"><span class="num">03</span><span>Publishing mode</span></div>
     <select class="date-field" id="mode" aria-label="How this post should be published">
       <option value="auto">Automatic — post from this phone</option>
       <option value="notify">Remind me — finish in TikTok</option>
-      <option value="buffer">Buffer Cloud — upload now, publish for me</option>
     </select>
     <p class="mode-hint" id="mode-hint"></p>
 
@@ -498,7 +450,7 @@
       <button type="button" class="btn btn-primary" id="schedule-btn">Schedule post →</button>
       <button type="button" class="btn btn-ghost" id="save-btn">Save draft</button>
     </div>
-    <p class="footnote" id="schedule-footnote">Automatic on this phone uploads at the due time and presses <strong>Post</strong>; keep CueFrame running and TikTok signed in. Remind me lets you add native TikTok audio or polls yourself. Buffer Cloud uploads now and Buffer publishes later, even if this phone is offline.</p>
+    <p class="footnote" id="schedule-footnote">Automatic uploads at the due time and presses <strong>Post</strong>; keep CueFrame running and TikTok signed in. Remind me lets you add native TikTok audio or polls yourself. Both work without any API key.</p>
   </section>
 
   <section class="queue" id="queue" aria-label="Queue">
@@ -521,8 +473,8 @@
   </section>
 
   <footer class="footer">
-    CueFrame runs on this phone. Your queue, posting plan and tag list stay local; Buffer Cloud is optional and only used when you connect it.<br>
-    Automatic mode drives TikTok on this phone. Remind me hands the finished video to TikTok’s share editor. Buffer Cloud publishes through Buffer’s TikTok integration.
+    CueFrame runs on this phone. Your queue, posting plan, videos and tag list stay local — no CueFrame account and no API keys.<br>
+    Automatic drives TikTok on this phone with your own sign-in. Remind me hands the finished video to TikTok’s share editor for your final tap.
   </footer>
 </div>
 
@@ -572,13 +524,6 @@
     accountSigninBtn: byId('account-signin-btn'), accountSignoutBtn: byId('account-signout-btn'),
     controlCard: byId('control-card'), controlBadge: byId('control-badge'), controlCopy: byId('control-copy'),
     controlBtn: byId('control-btn'), controlNote: byId('control-note'),
-    bufferCard: byId('buffer-card'), bufferTitle: byId('buffer-title'), bufferBadge: byId('buffer-badge'),
-    bufferCopy: byId('buffer-copy'), bufferConnect: byId('buffer-connect'), bufferToken: byId('buffer-token'),
-    bufferConnectBtn: byId('buffer-connect-btn'), bufferOpenSettings: byId('buffer-open-settings'),
-    bufferChannels: byId('buffer-channels'), bufferChannelList: byId('buffer-channel-list'),
-    bufferChooseBtn: byId('buffer-choose-btn'), bufferConnected: byId('buffer-connected'),
-    bufferConnectedCopy: byId('buffer-connected-copy'), bufferDisconnectBtn: byId('buffer-disconnect-btn'),
-    bufferError: byId('buffer-error'),
     planBadge: byId('plan-badge'), planSlots: byId('plan-slots'), planDay: byId('plan-day'),
     planTime: byId('plan-time'), planAddBtn: byId('plan-add-btn'), planNext: byId('plan-next'),
     refreshBtn: byId('refresh-btn'), statPosted: byId('stat-posted'), statUnsuccessful: byId('stat-unsuccessful'),
@@ -604,13 +549,10 @@
     overlayAllowed: false,
     tiktokControlReady: false,
     account: { signedIn: false, handle: '', nickname: '' },
-    buffer: { connected: false, workspace: '', channelId: '', channelName: '', displayName: '', accountLabel: '',
-      connecting: false, error: '', pendingChoice: false, channels: [] },
     postingPlan: [],
     nextSlotAt: 0,
     timingMode: 'custom',
     timingChosen: false,
-    bufferChoiceId: '',
     tags: [],
     vibe: 'any',
     captionSeed: '',
@@ -620,11 +562,11 @@
   };
 
   const STATE_LABELS = {
-    draft: 'Draft', staging: 'Uploading to Buffer', scheduled: 'Scheduled', posting: 'Posting to TikTok', published: 'Posted to TikTok',
+    draft: 'Draft', scheduled: 'Scheduled', posting: 'Posting to TikTok', published: 'Posted to TikTok',
     failed: "Couldn't post", review: 'Needs review', due: 'Ready to post', sent: 'Opened in TikTok', missed: 'Missed'
   };
   const PRIVACY_LABELS = { everyone: 'Everyone', friends: 'Friends', private: 'Only you' };
-  const ROUTE_LABELS = { auto: 'Auto post', notify: 'Remind me', buffer: 'Buffer Cloud' };
+  const ROUTE_LABELS = { auto: 'Auto post', notify: 'Remind me' };
   const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
   function native() { return window.CueNative || null; }
@@ -690,10 +632,6 @@
     if (value.indexOf('vp8') >= 0) return 'VP8';
     if (value.indexOf('mp4a') >= 0 || value.indexOf('aac') >= 0) return 'AAC';
     return value.replace(/^(video|audio)\//, '').toUpperCase();
-  }
-  function hashtagCount(caption) {
-    const matches = String(caption || '').match(/(?:^|\s)#[\p{L}\p{N}_]+/gu);
-    return matches ? matches.length : 0;
   }
   function formatWhen(ms) {
     if (!ms) return '';
@@ -783,22 +721,8 @@
       state.account = raw.tiktokAccount && typeof raw.tiktokAccount === 'object'
         ? raw.tiktokAccount
         : { signedIn: false, handle: '', nickname: '' };
-      state.buffer = raw.buffer && typeof raw.buffer === 'object'
-        ? Object.assign({ connected: false, workspace: '', channelId: '', channelName: '', displayName: '',
-          accountLabel: '', connecting: false, error: '', pendingChoice: false, channels: [] }, raw.buffer)
-        : { connected: false, workspace: '', channelId: '', channelName: '', displayName: '',
-          accountLabel: '', connecting: false, error: '', pendingChoice: false, channels: [] };
-      state.buffer.channels = Array.isArray(state.buffer.channels) ? state.buffer.channels : [];
       state.postingPlan = normalizePlan(raw.postingPlan);
       state.nextSlotAt = Number(raw.nextSlotAt) || 0;
-      if (state.buffer.channels.length) {
-        if (!state.buffer.channels.some(c => c.id === state.bufferChoiceId && !c.issue)) {
-          const first = state.buffer.channels.find(c => !c.issue) || state.buffer.channels[0];
-          state.bufferChoiceId = first ? first.id : '';
-        }
-      } else {
-        state.bufferChoiceId = '';
-      }
       state.tags = Array.isArray(raw.tags) ? raw.tags.filter(t => typeof t === 'string') : [];
     } catch (e) {
       document.getElementById('queue-list').innerHTML = '<div class="empty">CueFrame could not read its local queue.</div>';
@@ -858,13 +782,6 @@
     if (mode === 'notify') {
       els.modeHint.innerHTML = '<strong>Remind me:</strong> CueFrame sends a notification at the due time and opens TikTok’s share editor with the video and caption. You finish in TikTok — ideal for trending audio or polls.';
       els.captionHelper.textContent = 'CueFrame hands this caption to TikTok’s share editor at the due time.';
-    } else if (mode === 'buffer') {
-      if (state.buffer.connected) {
-        els.modeHint.innerHTML = `<strong>Buffer Cloud:</strong> uploads now in resumable parts, then Buffer publishes to ${esc(state.buffer.accountLabel || state.buffer.channelName || 'your linked TikTok')} at the due time. Phone can be offline later.`;
-      } else {
-        els.modeHint.innerHTML = '<strong>Buffer Cloud is not connected.</strong> Connect it below to upload ahead of time and let Buffer’s TikTok integration publish for you.';
-      }
-      els.captionHelper.textContent = 'Buffer route: up to 2,200 characters and 5 hashtags. CueFrame uploads now and Buffer publishes later.';
     } else {
       els.modeHint.innerHTML = '<strong>Automatic:</strong> at the due time CueFrame uploads through your TikTok app (if enabled) or TikTok Studio, fills the caption and audience, and presses Post. Keep CueFrame running.';
       els.captionHelper.textContent = 'CueFrame writes this caption into TikTok at the due time.';
@@ -875,14 +792,9 @@
   function renderScheduleAction() {
     const mode = currentMode();
     if (!els.scheduleBtn.dataset.busy) {
-      els.scheduleBtn.textContent = mode === 'buffer' ? 'Upload & schedule →'
-        : mode === 'notify' ? 'Schedule reminder →' : 'Schedule post →';
+      els.scheduleBtn.textContent = mode === 'notify' ? 'Schedule reminder →' : 'Schedule post →';
     }
-    if (mode === 'buffer' && !state.buffer.connected) {
-      els.scheduleFootnote.innerHTML = 'Buffer Cloud is optional. Connect it above first; or choose <strong>Automatic</strong> to post from this phone, or <strong>Remind me</strong> to finish in TikTok.';
-    } else if (mode === 'buffer') {
-      els.scheduleFootnote.innerHTML = 'Uploads now in resumable parts. Once Buffer confirms the video is ready, CueFrame schedules the post and Buffer publishes to TikTok at the due time — even if this phone is offline.';
-    } else if (mode === 'notify') {
+    if (mode === 'notify') {
       els.scheduleFootnote.innerHTML = 'At the due time CueFrame notifies you and opens TikTok with the video ready. You can add trending audio or other native options, then tap <strong>Post</strong> yourself.';
     } else {
       els.scheduleFootnote.innerHTML = 'At the due time CueFrame uploads the video to TikTok, writes the caption, sets your audience and presses <strong>Post</strong>. Keep CueFrame running and the phone awake until the card says <strong>Posted to TikTok</strong>.';
@@ -936,45 +848,15 @@
   function videoQuality(video, mode) {
     if (!video) return { level: 'ok', text: '' };
     const width = Number(video.width) || 0, height = Number(video.height) || 0;
-    const duration = Number(video.durationMs) || 0, size = Number(video.videoSize) || 0;
     const videoCodec = String(video.videoCodec || '').toLowerCase();
-    const bitrate = Number(video.bitrate) || 0, frameRate = Number(video.frameRate) || 0;
-    const captionLength = els.caption.value.length;
-    const hashtags = hashtagCount(els.caption.value);
-    const problems = [], warnings = [];
-    if (mode === 'buffer') {
-      const extMatch = String(video.videoName || '').toLowerCase().match(/\.[a-z0-9]+$/);
-      const ext = extMatch ? extMatch[0] : '';
-      if (!['.mp4', '.mov', '.m4v', '.avi', '.webm'].includes(ext)) problems.push('Use MP4, MOV, M4V, AVI or WebM');
-      if (!duration) problems.push('video length could not be read');
-      else if (duration < 3000) problems.push('video must be at least 3 seconds');
-      else if (duration > 600000) problems.push('Buffer’s TikTok route accepts up to 10 minutes');
-      if (!width || !height) problems.push('video dimensions could not be read — re-import as H.264 MP4');
-      else if (width < 360 || height < 360) problems.push('both sides must be at least 360 px');
-      if (!size || size > 1073741824) problems.push('file must be 1 GB or smaller');
-      if (captionLength > 2200) problems.push(`caption is ${captionLength.toLocaleString()} / 2,200 characters`);
-      if (hashtags > 5) problems.push(`${hashtags} hashtags — Buffer allows 5`);
-      if (videoCodec.indexOf('hevc') >= 0 || videoCodec.indexOf('h265') >= 0) {
-        warnings.push('H.265/HEVC may upload slowly or fail; H.264 MP4 is the fastest, safest choice');
-      } else if (videoCodec.indexOf('av01') >= 0) {
-        warnings.push('AV1 may fail in Buffer; export H.264 MP4 for the fastest route');
-      }
-      if (bitrate > 15000000) warnings.push('above 15 Mbps — Buffer may transcode it');
-      if (Math.max(width, height) > 1920) warnings.push('above 1080p — Buffer may downscale it');
-      if (frameRate > 60) warnings.push('above 60 fps — Buffer converts it to 60 fps');
-      if (problems.length) {
-        return { level: 'bad', text: `Buffer Cloud check: ${problems.join('; ')}.` + (warnings.length ? ` Also: ${warnings.join('; ')}.` : '') };
-      }
-      if (warnings.length) return { level: 'warn', text: `Buffer Cloud can try this, but: ${warnings.join('; ')}.` };
-      const ready = [width && `${width}×${height}`, videoCodec && codecLabel(videoCodec),
-        frameRate && `${Math.round(frameRate)} fps`, bitrate && `${(bitrate / 1000000).toFixed(1)} Mbps`].filter(Boolean).join(' · ');
-      return { level: 'ok', text: `Buffer fast-lane ready${ready ? ': ' + ready : ''}. CueFrame uploads in resumable parts before the due time.` };
-    }
     if (mode === 'notify') {
       return { level: 'ok', text: 'Ready for TikTok’s share editor. Add trending audio, polls or other native options when CueFrame reminds you.' };
     }
     if (videoCodec.indexOf('hevc') >= 0 || videoCodec.indexOf('h265') >= 0) {
       return { level: 'warn', text: 'H.265/HEVC video may upload more slowly. Export an H.264 MP4 if automatic posting has trouble.' };
+    }
+    if (videoCodec.indexOf('av01') >= 0) {
+      return { level: 'warn', text: 'AV1 video may upload more slowly. Export an H.264 MP4 if automatic posting has trouble.' };
     }
     if (videoCodec.indexOf('avc') >= 0) {
       return { level: 'ok', text: 'H.264 detected — the safest, fastest combination for automatic TikTok uploads.' };
@@ -985,17 +867,10 @@
   }
 
   function renderCount() {
-    const mode = currentMode();
     const length = els.caption.value.length;
-    const limit = mode === 'buffer' ? 2200 : 4000;
     els.count.textContent = length.toLocaleString('en-US');
-    els.countMax.textContent = limit.toLocaleString('en-US');
-    els.count.classList.toggle('over-limit', length > limit);
-    if (mode === 'buffer' && hashtagCount(els.caption.value) > 5) {
-      els.captionHelper.textContent = 'Buffer route allows at most 5 hashtags. Remove some to schedule this route.';
-    } else if (mode === 'buffer') {
-      els.captionHelper.textContent = 'Buffer route: up to 2,200 characters and 5 hashtags. CueFrame uploads now and Buffer publishes later.';
-    }
+    els.countMax.textContent = '4,000';
+    els.count.classList.toggle('over-limit', length > 4000);
   }
 
   function renderBanner() {
@@ -1337,7 +1212,7 @@
   function groupForFilter(post, filter) {
     if (filter === 'all') return true;
     if (filter === 'draft') return post.state === 'draft';
-    if (filter === 'scheduled') return post.state === 'scheduled' || post.state === 'staging' || post.state === 'posting'
+    if (filter === 'scheduled') return post.state === 'scheduled' || post.state === 'posting'
       || post.state === 'due' || post.state === 'missed';
     if (filter === 'sent') return post.state === 'sent' || post.state === 'published'
       || post.state === 'failed' || post.state === 'review';
@@ -1348,7 +1223,7 @@
     return {
       all: state.posts.length,
       draft: state.posts.filter(p => p.state === 'draft').length,
-      scheduled: state.posts.filter(p => p.state === 'scheduled' || p.state === 'staging' || p.state === 'posting'
+      scheduled: state.posts.filter(p => p.state === 'scheduled' || p.state === 'posting'
         || p.state === 'due' || p.state === 'missed').length,
       sent: state.posts.filter(p => p.state === 'sent' || p.state === 'published'
         || p.state === 'failed' || p.state === 'review').length
@@ -1379,29 +1254,18 @@
   function actionsFor(post) {
     const id = esc(post.id);
     const a = (action, label, cls) => `<button type="button" class="act ${cls || ''}" data-action="${action}" data-id="${id}">${label}</button>`;
-    const mode = post.mode || 'auto';
     if (post.state === 'draft') return a('edit', 'Edit') + a('delete', 'Delete', 'danger');
-    if (post.state === 'staging') return '';
     if (post.state === 'scheduled') {
-      if (mode === 'buffer') return a('sync', 'Sync result', 'strong') + a('cancel', 'Cancel');
-      if (mode === 'notify') return a('edit', 'Edit') + a('send', 'Open TikTok', 'strong') + a('cancel', 'Cancel');
+      if (post.mode === 'notify') return a('edit', 'Edit') + a('send', 'Open TikTok', 'strong') + a('cancel', 'Cancel');
       return a('edit', 'Edit') + a('autopost', 'Post now', 'strong') + a('cancel', 'Cancel');
     }
     if (post.state === 'posting') return '';
     if (post.state === 'published') return (post.link ? a('open', 'View on TikTok', 'strong') : '') + a('delete', 'Delete', 'danger');
     if (post.state === 'failed') {
-      if (mode === 'buffer' && (post.bufferRemoteId || post.bufferAssetId)) {
-        return a('edit', 'Edit & reschedule') + a('delete', 'Delete', 'danger');
-      }
-      if (mode === 'notify') return a('edit', 'Edit') + a('delete', 'Delete', 'danger');
+      if (post.mode === 'notify') return a('edit', 'Edit') + a('delete', 'Delete', 'danger');
       return a('autopost', 'Retry now', 'strong') + a('edit', 'Edit') + a('delete', 'Delete', 'danger');
     }
-    if (post.state === 'review') {
-      if (mode === 'buffer') {
-        return (post.bufferRemoteId ? a('sync', 'Check Buffer', 'strong') : '') + a('delete', 'Delete', 'danger');
-      }
-      return (post.link ? a('open', 'View on TikTok', 'strong') : '') + a('autopost', 'Try again', 'strong') + a('delete', 'Delete', 'danger');
-    }
+    if (post.state === 'review') return (post.link ? a('open', 'View on TikTok', 'strong') : '') + a('autopost', 'Try again', 'strong') + a('delete', 'Delete', 'danger');
     if (post.state === 'due') return a('send', 'Open TikTok', 'strong') + a('snooze', 'Snooze 5 min') + a('edit', 'Edit') + a('delete', 'Remove', 'danger');
     if (post.state === 'sent') return a('send', 'Open TikTok again', 'strong') + a('edit', 'Edit') + a('delete', 'Remove', 'danger');
     if (post.state === 'missed') return a('send', 'Open TikTok', 'strong') + a('edit', 'Edit') + a('delete', 'Remove', 'danger');
@@ -1410,14 +1274,9 @@
 
   function noteFor(post) {
     if (post.message) return post.message;
-    const mode = post.mode || 'auto';
-    if (post.state === 'staging') return 'Uploading the video to Buffer in the background, then scheduling the TikTok post. Keep CueFrame running.';
     if (post.state === 'posting') return 'CueFrame is uploading this video to TikTok and will press Post when it is ready.';
     if (post.state === 'published') return 'TikTok confirmed “Video published”.' + (post.link ? '' : ' Open TikTok Studio to see it on your profile.');
-    if (post.state === 'failed') {
-      if (mode === 'buffer') return 'Buffer did not keep this scheduled. Review the message, edit or delete this entry.';
-      return 'Nothing was published. Check your TikTok sign-in and connection, then retry.';
-    }
+    if (post.state === 'failed') return 'Nothing was published. Check your TikTok sign-in and connection, then retry.';
     if (post.state === 'review') return "CueFrame can't confirm this one finished. Check your TikTok profile before trying again.";
     if (post.state === 'due') return 'Tap Open TikTok, then tap Post in TikTok to publish.';
     if (post.state === 'sent') return "CueFrame can't confirm whether you tapped Post. Check TikTok before opening it again.";
@@ -1428,7 +1287,6 @@
   function whenFor(post) {
     const now = Date.now();
     if (post.state === 'scheduled') return relative(post.dueAt) + ' · ' + formatWhen(post.dueAt);
-    if (post.state === 'staging') return 'Uploading now · for ' + formatWhen(post.dueAt || now);
     if (post.state === 'posting') return 'Posting now · ' + formatWhen(post.dueAt || now);
     if (post.state === 'published') return 'Posted ' + pastAgo(post.publishedAt || post.dueAt || now);
     if (post.state === 'failed') return 'Failed · ' + formatWhen(post.dueAt || now);
@@ -1450,7 +1308,7 @@
       ? `<p class="post-caption">${esc(post.caption)}</p>`
       : '<p class="post-caption no-caption">No caption — you can add one in TikTok.</p>';
     const note = noteFor(post);
-    const progress = (post.state === 'staging' || post.state === 'posting') ? (() => {
+    const progress = post.state === 'posting' ? (() => {
       const value = Math.max(0, Math.min(100, Number(post.progress) || 0));
       return `<div class="progress-wrap"><div class="progress-track"><progress max="100" value="${value || 5}"></progress></div><span class="progress-value">${value ? value + '%' : 'Working…'}</span></div>`;
     })() : '';
@@ -1465,12 +1323,12 @@
   }
 
   function sortForQueue(posts) {
-    const rank = { staging: 0, posting: 0, due: 0, scheduled: 1, draft: 2, failed: 3, review: 3, missed: 4, published: 5, sent: 5 };
+    const rank = { posting: 0, due: 0, scheduled: 1, draft: 2, failed: 3, review: 3, missed: 4, published: 5, sent: 5 };
     return posts.slice().sort((a, b) => {
       const ra = rank[a.state] == null ? 9 : rank[a.state];
       const rb = rank[b.state] == null ? 9 : rank[b.state];
       if (ra !== rb) return ra - rb;
-      if (a.state === 'scheduled' || a.state === 'staging' || a.state === 'due' || a.state === 'posting') return a.dueAt - b.dueAt;
+      if (a.state === 'scheduled' || a.state === 'due' || a.state === 'posting') return a.dueAt - b.dueAt;
       if (a.state === 'missed') return b.dueAt - a.dueAt;
       if (a.state === 'sent') return (b.sentAt || 0) - (a.sentAt || 0);
       if (a.state === 'published') return (b.publishedAt || b.dueAt || 0) - (a.publishedAt || a.dueAt || 0);
@@ -1537,65 +1395,13 @@
     els.controlNote.textContent = 'Step 2 of 2. Return to CueFrame after allowing it; TikTok app control turns ON automatically.';
   }
 
-  function renderBuffer() {
-    const b = state.buffer || {};
-    const connected = !!b.connected;
-    const connecting = !!b.connecting;
-    const choosing = !connected && !!b.pendingChoice && Array.isArray(b.channels) && b.channels.length > 0;
-    els.bufferCard.classList.toggle('connected', connected);
-    els.bufferBadge.classList.toggle('on', connected);
-    els.bufferConnect.hidden = connected;
-    els.bufferChannels.hidden = !choosing;
-    els.bufferConnected.hidden = !connected;
-    els.bufferToken.disabled = connecting;
-    els.bufferConnectBtn.disabled = connecting;
-    els.bufferConnectBtn.textContent = connecting ? 'Connecting…' : 'Connect Buffer';
-    if (connected) {
-      els.bufferTitle.textContent = (b.channelName || b.displayName || 'TikTok') + ' on Buffer';
-      els.bufferBadge.textContent = 'ON';
-      els.bufferCopy.textContent = (b.workspace ? `Workspace: ${b.workspace}. ` : '')
-        + 'Uploads run now in resumable parts and Buffer publishes to this linked TikTok at the due time. The phone can be offline when the post goes out.';
-      els.bufferConnectedCopy.textContent = `Linked to ${b.accountLabel || b.channelName || 'your TikTok channel'}. Disconnecting keeps already-scheduled Buffer posts publishing remotely; this phone just stops seeing their status. Existing local TikTok sign-in is not changed.`;
-    } else if (connecting) {
-      els.bufferTitle.textContent = 'Connecting to Buffer…';
-      els.bufferBadge.textContent = '…';
-      els.bufferCopy.textContent = 'Checking this API key, its workspaces and your connected TikTok channels. Nothing is scheduled during this step.';
-    } else if (choosing) {
-      els.bufferTitle.textContent = 'Choose a TikTok channel';
-      els.bufferBadge.textContent = '1 STEP';
-      els.bufferCopy.textContent = 'This Buffer account has more than one option. Pick the TikTok channel CueFrame should schedule to.';
-    } else {
-      els.bufferTitle.textContent = 'Not connected';
-      els.bufferBadge.textContent = 'OFF';
-      els.bufferCopy.textContent = 'Connect Buffer to upload a video now in resumable parts and let Buffer’s TikTok integration publish it at the due time — even if this phone is offline then.';
-    }
-    const err = String(b.error || '');
-    els.bufferError.hidden = !err;
-    els.bufferError.textContent = err;
-    if (choosing) {
-      const channels = b.channels || [];
-      els.bufferChannelList.innerHTML = channels.map((channel) => {
-        const selected = channel.id === state.bufferChoiceId;
-        const name = channel.name || channel.displayName || 'TikTok channel';
-        const sub = [channel.displayName && channel.displayName !== channel.name ? channel.displayName : '',
-          channel.workspace ? `Buffer workspace: ${channel.workspace}` : ''].filter(Boolean).join(' · ');
-        return `<label class="channel-option">
-          <input type="radio" name="buffer-channel" value="${esc(channel.id)}" data-buffer-channel="${esc(channel.id)}" ${selected ? 'checked' : ''} ${channel.issue ? 'disabled' : ''}>
-          <span>${esc(name)}${sub ? `<small>${esc(sub)}</small>` : ''}${channel.issue ? `<span class="channel-issue">${esc(channel.issue)}</span>` : ''}</span>
-        </label>`;
-      }).join('');
-      const selected = channels.find(c => c.id === state.bufferChoiceId && !c.issue);
-      els.bufferChooseBtn.disabled = !selected;
-    }
-  }
-
   function renderPlan() {
     const plan = state.postingPlan || [];
     els.planBadge.textContent = `${plan.length} SLOT${plan.length === 1 ? '' : 'S'}`;
     els.planBadge.classList.toggle('on', plan.length > 0);
     if (!plan.length) {
       els.planSlots.innerHTML = '<div class="plan-empty">No posting times yet. Add a weekly time above, then <strong>Next slot</strong> becomes available in the composer.</div>';
-      els.planNext.textContent = 'Custom date and time still works without a plan. Buffer Cloud and reminders can use the plan too.';
+      els.planNext.textContent = 'Custom date and time still works without a plan. Automatic and Remind me posts can use the plan too.';
       return;
     }
     els.planSlots.innerHTML = plan.map((slot, index) =>
@@ -1611,7 +1417,6 @@
   function render() {
     renderAccount();
     renderControl();
-    renderBuffer();
     renderPlan();
     renderSteps();
     renderMode();
@@ -1633,7 +1438,6 @@
     if (els.privacy) els.privacy.value = 'everyone';
     if (els.mode) els.mode.value = 'auto';
     state.timingChosen = false;
-    state.bufferChoiceId = state.bufferChoiceId || '';
     chooseDefaultTiming();
     previewNextSlot('');
     resetAiState();
@@ -1743,19 +1547,11 @@
       }
       const result = callNativeJson('autoPostNow', id);
       if (result.ok) {
-        toast(post.mode === 'buffer'
-          ? 'Uploading to Buffer now. Watch this card for the upload and schedule confirmation.'
-          : 'Posting to TikTok now. Watch this card for the result.', 4200);
+        toast('Posting to TikTok now. Watch this card for the result.', 4200);
         refreshFromNative();
       } else {
         toast(result.error || "Couldn't start posting.");
       }
-      return;
-    }
-    if (action === 'sync') {
-      const result = callNativeJson('syncBuffer', id);
-      if (result.ok) { toast('Checking this post with Buffer…'); refreshFromNative(); }
-      else toast(result.error || "Couldn't check Buffer.");
       return;
     }
     if (action === 'open') {
@@ -1776,25 +1572,18 @@
       return;
     }
     if (action === 'cancel') {
-      const remoteBuffer = post.mode === 'buffer' && !!post.bufferRemoteId;
       const yes = await askDialog({
         title: 'Cancel this schedule?',
-        message: remoteBuffer
-          ? 'This deletes the scheduled post in Buffer too. Nothing will be published, and the entry returns to Drafts in CueFrame.'
-          : 'The post returns to Drafts. No alarm will ring, and nothing was sent to TikTok.',
+        message: 'The post returns to Drafts. No alarm will ring, and nothing was sent to TikTok.',
         okLabel: 'Cancel schedule', cancelLabel: 'Keep it'
       });
       if (!yes) return;
       const result = callNativeJson('cancelSchedule', id);
-      if (result.ok && result.pending) {
-        refreshFromNative();
-        toast('Cancelling the remote post in Buffer…', 3600);
-      } else if (result.ok) {
+      if (result.ok) {
         refreshFromNative();
         if (state.editingId === id) clearComposer();
         toast('Moved to drafts.');
-      }
-      else toast(result.error || "Couldn't cancel that schedule.");
+      } else toast(result.error || "Couldn't cancel that schedule.");
       return;
     }
     if (action === 'delete') {
@@ -1826,25 +1615,6 @@
   function collectPayloadOrError(requireDue) {
     hideError();
     if (!state.video) { showError('Choose a video first.'); els.pickBtn.focus(); return null; }
-    const mode = currentMode();
-    if (mode === 'buffer' && !state.buffer.connected) {
-      showError('Connect Buffer Cloud below before scheduling a Buffer post, or choose another publish route.');
-      try { els.bufferCard.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
-      return null;
-    }
-    if (mode === 'buffer') {
-      if (els.caption.value.length > 2200) {
-        showError(`Buffer accepts up to 2,200 characters per TikTok caption. This one has ${els.caption.value.length.toLocaleString()}. Shorten it or choose Automatic.`);
-        els.caption.focus();
-        return null;
-      }
-      const tags = hashtagCount(els.caption.value);
-      if (tags > 5) {
-        showError(`Buffer accepts up to 5 hashtags per TikTok post; this caption has ${tags}. Remove some or choose Automatic.`);
-        els.caption.focus();
-        return null;
-      }
-    }
     if (requireDue) {
       if (state.timingMode === 'queue') {
         previewNextSlot(state.editingId || '');
@@ -1897,9 +1667,7 @@
     }
     clearComposer();
     readStateAfterAction();
-    if (result.staging) {
-      toast('Uploading to Buffer now. CueFrame will confirm as soon as the remote schedule is ready.', 5200);
-    } else if (payload.mode === 'notify') {
+    if (payload.mode === 'notify') {
       toast('Reminder scheduled. CueFrame will notify you and open TikTok at the due time.', 4600);
     } else {
       toast(result.exact === false
@@ -1949,41 +1717,6 @@
     if (index < 0 || index >= existing.length) return;
     const next = existing.filter((_, i) => i !== index);
     if (savePlanAndRefresh(next)) toast('Posting time removed.');
-  }
-
-  function handleBufferConnect() {
-    const token = (els.bufferToken.value || '').trim();
-    if (!token) { toast('Paste your Buffer API key first.'); els.bufferToken.focus(); return; }
-    const result = callNativeJson('connectBuffer', token);
-    if (!result.ok) { toast(result.error || "Couldn't connect Buffer."); return; }
-    els.bufferToken.value = '';
-    state.buffer.connecting = true;
-    state.buffer.error = '';
-    renderBuffer();
-    toast('Checking Buffer and your TikTok channels…', 3000);
-  }
-
-  function handleBufferChoose() {
-    if (!state.bufferChoiceId) { toast('Choose a TikTok channel first.'); return; }
-    const result = callNativeJson('chooseBufferChannel', state.bufferChoiceId);
-    if (!result.ok) { toast(result.error || "Couldn't link that Buffer channel."); return; }
-    lastNativeState = null;
-    refreshFromNative();
-    toast('Buffer Cloud linked. Buffer will publish scheduled videos for you.');
-  }
-
-  async function handleBufferDisconnect() {
-    const yes = await askDialog({
-      title: 'Disconnect Buffer Cloud?',
-      message: 'Already-scheduled Buffer posts keep publishing on Buffer’s servers. They will just stop showing updated results here, and CueFrame deletes its stored API key. Local TikTok sign-in is unchanged.',
-      okLabel: 'Disconnect', cancelLabel: 'Keep connected'
-    });
-    if (!yes) return;
-    const result = callNativeJson('disconnectBuffer');
-    if (!result.ok) { toast(result.error || "Couldn't disconnect Buffer."); return; }
-    lastNativeState = null;
-    refreshFromNative();
-    toast('Buffer disconnected from CueFrame.');
   }
 
   function applyPreset(preset) {
@@ -2056,19 +1789,6 @@
   els.planSlots.addEventListener('click', (event) => {
     const button = event.target.closest('button[data-plan-remove]');
     if (button) handlePlanRemove(Number(button.dataset.planRemove));
-  });
-  els.bufferConnectBtn.addEventListener('click', handleBufferConnect);
-  els.bufferOpenSettings.addEventListener('click', () => callNativeJson('openBufferApiSettings'));
-  els.bufferChooseBtn.addEventListener('click', handleBufferChoose);
-  els.bufferDisconnectBtn.addEventListener('click', handleBufferDisconnect);
-  els.bufferChannelList.addEventListener('change', (event) => {
-    const input = event.target.closest('[data-buffer-channel]');
-    if (!input) return;
-    state.bufferChoiceId = input.dataset.bufferChannel;
-    renderBuffer();
-  });
-  els.bufferToken.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') { event.preventDefault(); handleBufferConnect(); }
   });
   els.saveBtn.addEventListener('click', handleSave);
   els.scheduleBtn.addEventListener('click', handleSchedule);

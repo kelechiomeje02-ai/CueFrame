@@ -49,7 +49,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -69,32 +68,22 @@ public class MainActivity extends Activity {
     private static final String AUTO_PROMPT_KEY = "auto_prompt_v1";
     private static final long MAX_VIDEO_BYTES = 1024L * 1024L * 1024L;
     private static final long MIN_LEAD_MS = 120000L;
-    private static final long BUFFER_RESCEDULE_BUFFER_MS = 10 * 60 * 1000L;
     private static final Pattern VIDEO_ID = Pattern.compile("^[a-f0-9-]{36}$");
-    private static final Pattern HASHTAG = Pattern.compile("(?:^|\\s)#[\\p{L}\\p{N}_]+");
 
     private WebView webView;
     private PostStore store;
     private TikTokAccountStore accountStore;
-    private BufferConfig bufferStore;
     private boolean pageReady = false;
     private int autoPromptStage = 0;
     private boolean autoPromptAlarmShown = false;
     private boolean autoPromptBatteryShown = false;
     private final Map<String, JSONObject> pendingVideos = new ConcurrentHashMap<>();
-    private final Object bufferLock = new Object();
-    private boolean bufferConnecting = false;
-    private String bufferError = "";
-    private String bufferPendingToken = "";
-    private List<BufferClient.Channel> bufferChannels = new ArrayList<>();
-    private int bufferGeneration = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         store = new PostStore(this);
         accountStore = new TikTokAccountStore(this);
-        bufferStore = new BufferConfig(this);
         if (!AutoPostService.isRunning()) store.recoverInterrupted();
         store.cleanupVideos(null);
         NotificationHelper.ensureChannel(this);
@@ -140,7 +129,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        AutoPostService.syncDueBuffer(this);
         if (pageReady) {
             callJs("window.CueFrame && window.CueFrame.onNativeChange && window.CueFrame.onNativeChange();");
         }
@@ -315,8 +303,8 @@ public class MainActivity extends Activity {
                     }
                     if (total <= 0) throw new IOException("Empty video file.");
 
-                    // Buffer's help recommends checking codec/bitrate/resolution at upload time.
-                    // Read them locally now so every publishing route can be preflighted.
+                    // Read codec/bitrate/resolution locally so the composer can preflight the
+                    // file before the scheduled upload.
                     String videoCodec = "";
                     String audioCodec = "";
                     int width = metadataWidth;
@@ -474,55 +462,7 @@ public class MainActivity extends Activity {
     }
 
     private static String normalizeMode(String raw) {
-        if ("buffer".equals(raw) || "notify".equals(raw)) return raw;
-        return "auto";
-    }
-
-    private static int countHashtags(String caption) {
-        int count = 0;
-        Matcher matcher = HASHTAG.matcher(caption == null ? "" : caption);
-        while (matcher.find()) count++;
-        return count;
-    }
-
-    private static String extensionOf(String filename) {
-        String name = filename == null ? "" : filename.toLowerCase(Locale.US);
-        int dot = name.lastIndexOf('.');
-        return dot < 0 ? "" : name.substring(dot);
-    }
-
-    /**
-     * Buffer's TikTok rules, checked before bytes are uploaded: at most 1 GB, 3 seconds to
-     * 10 minutes, at least 360 px on each side, one supported video file, a 2,200-character
-     * caption and at most five hashtags. On-device posts keep their existing wider limits.
-     */
-    private String bufferEligibilityProblem(Post post) {
-        if (post.caption != null && post.caption.length() > 2200) {
-            return "Buffer accepts up to 2,200 characters per TikTok caption. Shorten it, or use Automatic on this phone.";
-        }
-        int tags = countHashtags(post.caption);
-        if (tags > 5) {
-            return "Buffer accepts up to 5 hashtags per TikTok post (this caption has " + tags
-                    + "). Remove some, or use Automatic on this phone.";
-        }
-        String extension = extensionOf(post.videoName);
-        if (!(".mp4".equals(extension) || ".mov".equals(extension) || ".m4v".equals(extension)
-                || ".avi".equals(extension) || ".webm".equals(extension))) {
-            return "Buffer Cloud accepts MP4, MOV, M4V, AVI or WebM video. Re-export as an H.264 MP4.";
-        }
-        if (post.durationMs < 3000 || post.durationMs > 600000) {
-            return "Buffer's TikTok upload needs a video between 3 seconds and 10 minutes. Use Remind me for a longer clip.";
-        }
-        if (post.width <= 0 || post.height <= 0) {
-            return "CueFrame couldn't read this video's dimensions. Re-import it (H.264 MP4 is best) before using Buffer Cloud.";
-        }
-        if (post.width < 360 || post.height < 360) {
-            return "Buffer requires at least 360 × 360 pixels. Choose a higher-resolution video.";
-        }
-        if (post.videoSize <= 0 || post.videoSize > MAX_VIDEO_BYTES) {
-            return "Buffer Cloud requires a nonempty video no larger than 1 GB.";
-        }
-        return "";
+        return "notify".equals(raw) ? "notify" : "auto";
     }
 
     private String upsert(String payload, boolean schedule) {
@@ -530,14 +470,8 @@ public class MainActivity extends Activity {
             JSONObject in = new JSONObject(payload);
             String id = in.optString("id", "");
             Post old = id.isEmpty() ? null : store.get(id);
-            if (old != null && (Post.POSTING.equals(old.state) || Post.STAGING.equals(old.state))) {
+            if (old != null && Post.POSTING.equals(old.state)) {
                 return errorJson("CueFrame is still sending this video. Wait for it to finish before editing it.");
-            }
-            if (old != null && Post.SCHEDULED.equals(old.state) && "buffer".equals(old.mode)) {
-                return errorJson("Cancel this Buffer Cloud schedule before editing it; that removes the remote Buffer post too.");
-            }
-            if (old != null && Post.REVIEW.equals(old.state) && "buffer".equals(old.mode)) {
-                return errorJson("Check Buffer and TikTok before retrying this entry. Delete it and create a new schedule after you've checked.");
             }
 
             String caption = in.optString("caption", "").trim();
@@ -611,28 +545,18 @@ public class MainActivity extends Activity {
                 if (dueAt < now + MIN_LEAD_MS) {
                     return errorJson("Choose a time at least two minutes from now.");
                 }
-                if ("buffer".equals(mode)) {
-                    BufferConfig config = new BufferConfig(this);
-                    if (!config.isConnected()) {
-                        return errorJson("Connect Buffer Cloud below before scheduling a Buffer post.");
-                    }
-                    String problem = bufferEligibilityProblem(post);
-                    if (!problem.isEmpty()) return errorJson(problem);
-                    post.account = config.accountLabel();
-                } else {
-                    if ("auto".equals(mode) && accountStore.getHandle().isEmpty()) {
-                        return errorJson("Sign in to TikTok first so CueFrame can post for you. Or choose Remind me or connect Buffer Cloud.");
-                    }
-                    if (!NotificationHelper.notificationsAllowed(this)) {
-                        requestNotificationPermission();
-                        return errorJson("Allow notifications so CueFrame can cue you at the due time, then tap Schedule again.", "needsNotification");
-                    }
-                    if (!exactAlarmsAllowed()) {
-                        openExactAlarmAccess();
-                        return errorJson("Allow 'Alarms & reminders' so CueFrame can post at your exact time, then tap Schedule again.", "needsExactAlarm");
-                    }
-                    post.account = accountStore.getHandle();
+                if ("auto".equals(mode) && accountStore.getHandle().isEmpty()) {
+                    return errorJson("Sign in to TikTok first so CueFrame can post for you. Or choose Remind me and finish in TikTok yourself.");
                 }
+                if (!NotificationHelper.notificationsAllowed(this)) {
+                    requestNotificationPermission();
+                    return errorJson("Allow notifications so CueFrame can cue you at the due time, then tap Schedule again.", "needsNotification");
+                }
+                if (!exactAlarmsAllowed()) {
+                    openExactAlarmAccess();
+                    return errorJson("Allow 'Alarms & reminders' so CueFrame can post at your exact time, then tap Schedule again.", "needsExactAlarm");
+                }
+                post.account = accountStore.getHandle();
                 post.dueAt = dueAt;
                 post.sentAt = 0;
                 post.publishedAt = 0;
@@ -641,23 +565,9 @@ public class MainActivity extends Activity {
                 post.attempts = 0;
                 post.uploadMs = 0;
                 post.startedAt = 0;
-                post.queueManaged = useNextSlot && !"buffer".equals(mode);
-                post.bufferAssetId = "";
-                post.bufferRemoteId = "";
-                post.bufferOrgId = "";
-                post.bufferChannelId = "";
-                post.remoteStatus = "";
-                post.remoteChecks = 0;
-                if ("buffer".equals(mode)) {
-                    BufferConfig bound = new BufferConfig(this);
-                    post.bufferOrgId = bound.organizationId();
-                    post.bufferChannelId = bound.channelId();
-                    post.state = Post.STAGING;
-                    post.message = "Waiting to upload to Buffer…";
-                } else {
-                    post.state = Post.SCHEDULED;
-                    post.message = "";
-                }
+                post.queueManaged = useNextSlot;
+                post.state = Post.SCHEDULED;
+                post.message = "";
             } else {
                 post.state = Post.DRAFT;
                 if (dueAt > 0) post.dueAt = dueAt;
@@ -668,31 +578,15 @@ public class MainActivity extends Activity {
                 post.progress = 0;
                 post.attempts = 0;
                 post.queueManaged = false;
-                post.bufferAssetId = "";
-                post.bufferRemoteId = "";
-                post.bufferOrgId = "";
-                post.bufferChannelId = "";
-                post.remoteStatus = "";
-                post.remoteChecks = 0;
                 AlarmScheduler.cancel(this, post.id);
             }
 
-            // The post is persisted before any network work starts. A crash therefore leaves an
-            // honest STAGING/REVIEW entry instead of losing the job or double-scheduling it.
             store.save(post);
             pendingVideos.remove(videoId);
             store.cleanupVideos(new HashSet<>(pendingVideos.keySet()));
 
             boolean exact = true;
-            if (schedule && "buffer".equals(mode)) {
-                AlarmScheduler.cancel(this, post.id);
-                if (!AutoPostService.stageBuffer(this, post.id)) {
-                    post.state = Post.FAILED;
-                    post.message = "CueFrame couldn't start the Buffer upload. Check the queue and tap Retry now.";
-                    store.save(post);
-                    return errorJson(post.message);
-                }
-            } else if (schedule) {
+            if (schedule) {
                 AlarmScheduler.cancel(this, post.id);
                 exact = AlarmScheduler.schedule(this, post);
                 AutoPostService.reconcile(this);
@@ -704,7 +598,6 @@ public class MainActivity extends Activity {
             out.put("ok", true);
             out.put("exact", exact);
             out.put("postId", post.id);
-            out.put("staging", schedule && "buffer".equals(mode));
             return out.toString();
         } catch (JSONException failure) {
             return errorJson("CueFrame couldn't read that post. Try again.");
@@ -713,14 +606,14 @@ public class MainActivity extends Activity {
 
     private void reflowPostingPlan(long now) {
         List<PostingPlan.Slot> plan = store.postingPlan();
-        if (plan.isEmpty()) return; // Buffer keeps existing times when every slot is removed.
+        if (plan.isEmpty()) return; // Removing every slot leaves existing times untouched.
         List<Post> fixed = new ArrayList<>();
         List<Post> queued = new ArrayList<>();
         for (Post post : store.all()) {
-            boolean holdsSlot = Post.SCHEDULED.equals(post.state) || Post.STAGING.equals(post.state)
+            boolean holdsSlot = Post.SCHEDULED.equals(post.state)
                     || Post.POSTING.equals(post.state) || Post.DUE.equals(post.state);
             if (!holdsSlot) continue;
-            if (Post.SCHEDULED.equals(post.state) && post.queueManaged && !"buffer".equals(post.mode)) {
+            if (Post.SCHEDULED.equals(post.state) && post.queueManaged) {
                 queued.add(post);
             } else {
                 fixed.add(post);
@@ -753,129 +646,6 @@ public class MainActivity extends Activity {
         AutoPostService.reconcile(this);
     }
 
-    private JSONObject bufferStateJson() {
-        JSONObject out = bufferStore.toJson();
-        synchronized (bufferLock) {
-            try {
-                out.put("connecting", bufferConnecting);
-                out.put("error", bufferError);
-                out.put("pendingChoice", !bufferPendingToken.isEmpty());
-                JSONArray channels = new JSONArray();
-                for (BufferClient.Channel channel : bufferChannels) channels.put(channel.toJson());
-                out.put("channels", channels);
-            } catch (JSONException ignored) {}
-        }
-        return out;
-    }
-
-    private void notifyNativeChange() {
-        callJs("window.CueFrame && window.CueFrame.onNativeChange && window.CueFrame.onNativeChange();");
-    }
-
-    /**
-     * Read-only Buffer discovery using the API key supplied for this one action. If exactly one
-     * healthy TikTok channel is found it is linked immediately; otherwise the UI offers a choice.
-     */
-    private String connectBuffer(String rawToken) {
-        String token = rawToken == null ? "" : rawToken.trim();
-        if (token.isEmpty()) return errorJson("Paste a Buffer API key first.");
-        if (token.length() > 1000) return errorJson("That API key doesn't look valid.");
-        final int generation;
-        synchronized (bufferLock) {
-            if (bufferConnecting) return errorJson("CueFrame is already connecting to Buffer.");
-            bufferConnecting = true;
-            bufferError = "";
-            bufferChannels = new ArrayList<>();
-            bufferPendingToken = "";
-            generation = ++bufferGeneration;
-        }
-        notifyNativeChange();
-        new Thread(() -> {
-            String failure = null;
-            List<BufferClient.Channel> found = new ArrayList<>();
-            try {
-                found = BufferClient.discover(token);
-            } catch (BufferClient.BufferException error) {
-                failure = error.getMessage();
-            } catch (Exception error) {
-                failure = "Couldn't connect to Buffer. Check your internet connection and try again.";
-            }
-            if (failure == null) {
-                boolean anyHealthy = false;
-                String firstIssue = "";
-                for (BufferClient.Channel channel : found) {
-                    if (channel.issue.isEmpty()) anyHealthy = true;
-                    else if (firstIssue.isEmpty()) firstIssue = channel.issue;
-                }
-                if (!anyHealthy) {
-                    failure = firstIssue.isEmpty()
-                            ? "No usable TikTok channel was found in Buffer." : firstIssue;
-                }
-            }
-            boolean changed = true;
-            synchronized (bufferLock) {
-                if (generation != bufferGeneration) {
-                    changed = false;
-                } else {
-                    bufferConnecting = false;
-                    if (failure != null) {
-                        bufferError = failure;
-                        bufferChannels = new ArrayList<>();
-                        bufferPendingToken = "";
-                    } else if (found.size() == 1 && found.get(0).issue.isEmpty()) {
-                        BufferClient.Channel only = found.get(0);
-                        bufferStore.saveLink(token, only.organizationId, only.workspace,
-                                only.id, only.name, only.displayName);
-                        bufferChannels = new ArrayList<>();
-                        bufferPendingToken = "";
-                        bufferError = "";
-                    } else {
-                        bufferChannels = found;
-                        bufferPendingToken = token;
-                        bufferError = "";
-                    }
-                }
-            }
-            if (changed) notifyNativeChange();
-        }, "CueFrameBufferConnect").start();
-        return "{\"ok\":true,\"pending\":true}";
-    }
-
-    private String chooseBufferChannel(String channelId) {
-        synchronized (bufferLock) {
-            BufferClient.Channel selected = null;
-            for (BufferClient.Channel channel : bufferChannels) {
-                if (channel.id.equals(channelId)) {
-                    selected = channel;
-                    break;
-                }
-            }
-            if (selected == null) return errorJson("That Buffer channel is no longer available. Connect Buffer again.");
-            if (!selected.issue.isEmpty()) return errorJson(selected.issue);
-            if (bufferPendingToken.isEmpty()) return errorJson("Connect Buffer again to finish linking this channel.");
-            bufferStore.saveLink(bufferPendingToken, selected.organizationId, selected.workspace,
-                    selected.id, selected.name, selected.displayName);
-            bufferPendingToken = "";
-            bufferChannels = new ArrayList<>();
-            bufferError = "";
-        }
-        notifyNativeChange();
-        return okJson();
-    }
-
-    private String disconnectBuffer() {
-        synchronized (bufferLock) {
-            bufferGeneration++;
-            bufferConnecting = false;
-            bufferError = "";
-            bufferChannels = new ArrayList<>();
-            bufferPendingToken = "";
-            bufferStore.clear();
-        }
-        notifyNativeChange();
-        return okJson();
-    }
-
     /** The only object exposed to the local WebView. Methods are synchronous unless noted. */
     private class Bridge {
         @JavascriptInterface
@@ -895,7 +665,7 @@ public class MainActivity extends Activity {
                 out.put("overlayAllowed", overlayAllowed);
                 out.put("tiktokControlReady", controlEnabled && TikTokControlService.isConnected()
                         && overlayAllowed && TikTokShare.isInstalled(MainActivity.this));
-                out.put("version", "2.0.0");
+                out.put("version", "2.0.1");
                 JSONArray tags = new JSONArray();
                 for (String tag : store.tags()) tags.put(tag);
                 out.put("tags", tags);
@@ -905,7 +675,6 @@ public class MainActivity extends Activity {
                 account.put("handle", handle);
                 account.put("nickname", accountStore.getNickname());
                 out.put("tiktokAccount", account);
-                out.put("buffer", bufferStateJson());
                 out.put("postingPlan", PostingPlan.toJson(store.postingPlan()));
                 out.put("nextSlotAt", store.nextSlot(nowMs(), MIN_LEAD_MS, null));
             } catch (JSONException ignored) {}
@@ -955,34 +724,6 @@ public class MainActivity extends Activity {
                         excludeId == null || excludeId.isEmpty() ? null : excludeId));
             } catch (JSONException ignored) {}
             return out.toString();
-        }
-
-        @JavascriptInterface
-        public String connectBuffer(String token) {
-            return MainActivity.this.connectBuffer(token);
-        }
-
-        @JavascriptInterface
-        public String chooseBufferChannel(String channelId) {
-            return MainActivity.this.chooseBufferChannel(channelId);
-        }
-
-        @JavascriptInterface
-        public String disconnectBuffer() {
-            return MainActivity.this.disconnectBuffer();
-        }
-
-        @JavascriptInterface
-        public String openBufferApiSettings() {
-            runOnUiThread(() -> {
-                try {
-                    startActivity(new Intent(Intent.ACTION_VIEW,
-                            Uri.parse("https://publish.buffer.com/settings/api")));
-                } catch (Exception error) {
-                    Log.w(TAG, "Could not open Buffer API settings", error);
-                }
-            });
-            return okJson();
         }
 
         @JavascriptInterface
@@ -1036,12 +777,8 @@ public class MainActivity extends Activity {
         public String deletePost(String id) {
             Post post = store.get(id);
             if (post == null) return errorJson("That post is no longer in the queue.");
-            if (Post.POSTING.equals(post.state) || Post.STAGING.equals(post.state)) {
+            if (Post.POSTING.equals(post.state)) {
                 return errorJson("CueFrame is sending this video right now. Wait for it to finish before removing it.");
-            }
-            if (Post.SCHEDULED.equals(post.state) && "buffer".equals(post.mode)
-                    && !post.bufferRemoteId.isEmpty()) {
-                return errorJson("This post is scheduled in Buffer. Cancel it first so the remote post is removed too.");
             }
             AlarmScheduler.cancel(MainActivity.this, post.id);
             store.remove(post.id);
@@ -1054,20 +791,11 @@ public class MainActivity extends Activity {
         public String cancelSchedule(String id) {
             Post post = store.get(id);
             if (post == null) return errorJson("That post is no longer in the queue.");
-            if (Post.POSTING.equals(post.state) || Post.STAGING.equals(post.state)) {
+            if (Post.POSTING.equals(post.state)) {
                 return errorJson("CueFrame is posting this video right now and can't cancel it.");
             }
             if (!Post.SCHEDULED.equals(post.state)) {
                 return errorJson("Only a scheduled post can be cancelled.");
-            }
-            if ("buffer".equals(post.mode) && !post.bufferRemoteId.isEmpty()) {
-                if (!new BufferConfig(MainActivity.this).isConnected()) {
-                    return errorJson("Reconnect Buffer to cancel this scheduled post, or cancel it in Buffer.");
-                }
-                if (!AutoPostService.cancelBuffer(MainActivity.this, post.id)) {
-                    return errorJson("CueFrame couldn't start the Buffer cancellation. Try again.");
-                }
-                return "{\"ok\":true,\"pending\":true}";
             }
             AlarmScheduler.cancel(MainActivity.this, post.id);
             post.state = Post.DRAFT;
@@ -1080,25 +808,6 @@ public class MainActivity extends Activity {
             store.save(post);
             AutoPostService.reconcile(MainActivity.this);
             return okJson();
-        }
-
-        @JavascriptInterface
-        public String syncBuffer(String id) {
-            Post post = store.get(id);
-            if (post == null) return errorJson("That post is no longer in the queue.");
-            if (!"buffer".equals(post.mode) || post.bufferRemoteId.isEmpty()) {
-                return errorJson("This post doesn't have a Buffer Cloud result to check.");
-            }
-            if (!Post.SCHEDULED.equals(post.state) && !Post.REVIEW.equals(post.state)) {
-                return errorJson("This post doesn't need a Buffer status check right now.");
-            }
-            if (!new BufferConfig(MainActivity.this).isConnected()) {
-                return errorJson("Reconnect Buffer to check this post.");
-            }
-            if (!AutoPostService.syncBuffer(MainActivity.this, post.id)) {
-                return errorJson("CueFrame couldn't start a Buffer status check. Try again.");
-            }
-            return "{\"ok\":true,\"pending\":true}";
         }
 
         @JavascriptInterface
@@ -1123,44 +832,6 @@ public class MainActivity extends Activity {
             }
             if ("notify".equals(post.mode)) {
                 return errorJson("This post uses Remind me. Tap Open TikTok to finish it yourself.");
-            }
-            if ("buffer".equals(post.mode)) {
-                if (!Post.FAILED.equals(post.state) || !post.bufferRemoteId.isEmpty()
-                        || !post.bufferAssetId.isEmpty()) {
-                    return errorJson("Check Buffer first. To avoid a duplicate, this entry can only be retried after a Buffer upload that never created a post.");
-                }
-                BufferConfig config = new BufferConfig(MainActivity.this);
-                if (!config.isConnected()) return errorJson("Connect Buffer Cloud before retrying this post.");
-                String problem = bufferEligibilityProblem(post);
-                if (!problem.isEmpty()) return errorJson(problem);
-                long now = System.currentTimeMillis();
-                if (post.dueAt < now + MIN_LEAD_MS) {
-                    post.dueAt = now + BUFFER_RESCEDULE_BUFFER_MS;
-                }
-                post.account = config.accountLabel();
-                post.bufferOrgId = config.organizationId();
-                post.bufferChannelId = config.channelId();
-                post.state = Post.STAGING;
-                post.progress = 0;
-                post.attempts = 0;
-                post.startedAt = 0;
-                post.uploadMs = 0;
-                post.link = "";
-                post.publishedAt = 0;
-                post.sentAt = 0;
-                post.remoteStatus = "";
-                post.remoteChecks = 0;
-                post.queueManaged = false;
-                post.message = "Queued to upload to Buffer…";
-                store.save(post);
-                AlarmScheduler.cancel(MainActivity.this, post.id);
-                if (!AutoPostService.stageBuffer(MainActivity.this, post.id)) {
-                    post.state = Post.FAILED;
-                    post.message = "CueFrame couldn't start the Buffer upload. Try again.";
-                    store.save(post);
-                    return errorJson(post.message);
-                }
-                return okJson();
             }
             String handle = accountStore.getHandle();
             if (handle.isEmpty()) return errorJson("Sign in to TikTok first so CueFrame can post for you.");

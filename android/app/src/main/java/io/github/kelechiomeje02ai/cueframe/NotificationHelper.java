@@ -168,32 +168,4 @@ public final class NotificationHelper {
         }
     }
 
-    /** A Buffer Cloud upload finished and Buffer confirmed the remote schedule. */
-    public static void notifyBufferScheduled(Context context, Post post) {
-        ensureChannel(context);
-        NotificationManager manager = context.getSystemService(NotificationManager.class);
-        if (manager == null) return;
-        String time = android.text.format.DateFormat.getTimeFormat(context).format(new java.util.Date(post.dueAt));
-        String text = "Upload complete. Buffer will publish this to TikTok at " + time + ".";
-        PendingIntent open = openMain(context, "buffer-scheduled:" + post.id, "");
-        Notification.Builder builder = new Notification.Builder(context, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_stat_cue)
-                .setContentTitle("Scheduled via Buffer")
-                .setContentText(text)
-                .setStyle(new Notification.BigTextStyle().bigText(text))
-                .setCategory(Notification.CATEGORY_STATUS)
-                .setAutoCancel(true)
-                .setContentIntent(open);
-        try {
-            manager.notify(("buffer:" + post.id).hashCode(), builder.build());
-        } catch (SecurityException ignored) {}
-    }
-
-    public static void cancelBufferScheduled(Context context, Post post) {
-        NotificationManager manager = context.getSystemService(NotificationManager.class);
-        if (manager == null || post == null || post.id == null) return;
-        try {
-            manager.cancel(("buffer:" + post.id).hashCode());
-        } catch (Exception ignored) {}
-    }
 }

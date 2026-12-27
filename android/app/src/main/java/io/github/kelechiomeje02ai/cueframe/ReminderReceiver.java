@@ -16,13 +16,6 @@ public class ReminderReceiver extends BroadcastReceiver {
         PostStore store = new PostStore(context);
         Post post = store.get(id);
         if (post == null || !Post.SCHEDULED.equals(post.state)) return;
-        if (intent.getBooleanExtra("cueframe_buffer_check", false)) {
-            // Buffer Cloud publishes independently. This alarm only refreshes the local card.
-            if ("buffer".equals(post.mode) && !post.bufferRemoteId.isEmpty()) {
-                AutoPostService.syncBuffer(context, post.id);
-            }
-            return;
-        }
         cueOrMiss(context, store, post);
     }
 
@@ -38,15 +31,12 @@ public class ReminderReceiver extends BroadcastReceiver {
             store.save(post);
             NotificationHelper.notifyMissed(context, post);
         } else if ("notify".equals(post.mode)) {
-            // Buffer-style "Notify me": prepare the phone's share sheet and let the person
-            // finish in TikTok, with the app's own native audio/poll controls available.
+            // Remind me: prepare the phone's share sheet and let the person finish in TikTok,
+            // with the app's own native audio/poll controls available.
             post.state = Post.DUE;
             post.message = "Time to finish this post in TikTok.";
             store.save(post);
             NotificationHelper.notifyCue(context, post);
-        } else if ("buffer".equals(post.mode)) {
-            // Publish happens on Buffer's servers; a failed local status check is harmless.
-            AutoPostService.syncBuffer(context, post.id);
         } else if (!AutoPostService.postNow(context, post.id)) {
             // Fallback only: open TikTok with the video and caption ready for a final tap.
             post.state = Post.DUE;

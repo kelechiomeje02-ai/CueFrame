@@ -15,10 +15,9 @@ INDEX = ROOT / "android" / "app" / "src" / "main" / "assets" / "www" / "index.ht
 
 STUB = r"""
 (() => {
-  const now = Date.now();
   window.__calls = [];
   window.__native = {
-    posts: [], postingPlan: [], buffer: {connected:false, workspace:'', channelId:'', channelName:'', displayName:'', accountLabel:'', connecting:false, error:'', pendingChoice:false, channels:[]},
+    posts: [], postingPlan: [],
     account: {signedIn:true, handle:'creator', nickname:'Creator'},
     tags: ['friend.one','friend.two'],
     notificationsAllowed:true, exactAlarmsAllowed:true,
@@ -44,21 +43,16 @@ STUB = r"""
       const b = window.__native;
       return JSON.stringify({posts:b.posts, notificationsAllowed:b.notificationsAllowed, exactAlarmsAllowed:b.exactAlarmsAllowed,
         tiktokInstalled:b.tiktokInstalled, tiktokControlEnabled:b.tiktokControlEnabled, tiktokControlConnected:b.tiktokControlConnected,
-        overlayAllowed:b.overlayAllowed, tiktokControlReady:b.tiktokControlReady, version:'2.0.0', tags:b.tags,
-        tiktokAccount:b.account, buffer:b.buffer, postingPlan:b.postingPlan, nextSlotAt:b.nextSlotAt || nextFor(b.postingPlan, null)});
+        overlayAllowed:b.overlayAllowed, tiktokControlReady:b.tiktokControlReady, version:'2.0.1', tags:b.tags,
+        tiktokAccount:b.account, postingPlan:b.postingPlan, nextSlotAt:nextFor(b.postingPlan, null)});
     },
     previewNextSlot(id) { return JSON.stringify({ok:true, at:nextFor(window.__native.postingPlan, id || null)}); },
     savePlan(json) { const plan=JSON.parse(json); window.__calls.push({method:'savePlan', value:plan}); window.__native.postingPlan=plan; return JSON.stringify({ok:true}); },
     saveDraft(p) { window.__calls.push({method:'saveDraft', value:JSON.parse(p)}); return JSON.stringify({ok:true, postId:'draft-1'}); },
-    schedulePost(p) { const data=JSON.parse(p); window.__calls.push({method:'schedulePost', value:data}); return JSON.stringify({ok:true, postId:'post-1', exact:true, staging:data.mode==='buffer'}); },
+    schedulePost(p) { const data=JSON.parse(p); window.__calls.push({method:'schedulePost', value:data}); return JSON.stringify({ok:true, postId:'post-1', exact:true}); },
     autoPostNow(id) { window.__calls.push({method:'autoPostNow', value:id}); return JSON.stringify({ok:true}); },
-    syncBuffer(id) { window.__calls.push({method:'syncBuffer', value:id}); return JSON.stringify({ok:true,pending:true}); },
     cancelSchedule(id) { window.__calls.push({method:'cancelSchedule', value:id}); return JSON.stringify({ok:true}); },
     deletePost(id) { window.__calls.push({method:'deletePost', value:id}); return JSON.stringify({ok:true}); },
-    connectBuffer(token) { window.__calls.push({method:'connectBuffer', value:token}); return JSON.stringify({ok:true,pending:true}); },
-    chooseBufferChannel(id) { window.__calls.push({method:'chooseBufferChannel', value:id}); return JSON.stringify({ok:true}); },
-    disconnectBuffer() { window.__calls.push({method:'disconnectBuffer'}); return JSON.stringify({ok:true}); },
-    openBufferApiSettings() { window.__calls.push({method:'openBufferApiSettings'}); return JSON.stringify({ok:true}); },
     openTikTokControlSettings() { return JSON.stringify({ok:true}); },
     requestNotifications() { return 'false'; }, openExactAlarmSettings() { return 'true'; },
     saveTags(json) { return JSON.stringify({ok:true,tags:JSON.parse(json)}); },
@@ -123,9 +117,22 @@ class MobileUiTests(unittest.TestCase):
     def choose_video(self):
         self.page.evaluate("video => window.CueFrame.onVideo(video)", VIDEO)
 
+    def test_ui_needs_no_buffer_key_or_api_prompt(self):
+        text = self.page.locator("body").inner_text()
+        self.assertNotIn("Buffer", text)
+        self.assertNotIn("Paste", text)
+        self.assertNotIn("Get a key", text)
+        self.assertNotIn("Connect Buffer", text)
+        self.assertEqual(0, self.page.locator("#buffer-card").count())
+        self.assertEqual(0, self.page.locator("#buffer-token").count())
+        self.assertEqual(
+            ["Automatic — post from this phone", "Remind me — finish in TikTok"],
+            self.page.locator("#mode option").all_text_contents(),
+        )
+        self.assertIn("No API keys", text)
+
     def test_plan_fills_next_slot_and_auto_payload_has_metadata(self):
-        self.select = self.page.select_option
-        self.select("#plan-day", "weekdays")
+        self.page.select_option("#plan-day", "weekdays")
         self.page.fill("#plan-time", "09:00")
         self.page.click("#plan-add-btn")
         self.page.wait_for_timeout(80)
@@ -147,43 +154,40 @@ class MobileUiTests(unittest.TestCase):
         self.assertEqual("video/avc", payload["videoCodec"])
         self.assertEqual("audio/mp4a-latm", payload["audioCodec"])
 
-    def test_buffer_route_validation_and_staging(self):
+    def test_remind_me_schedules_without_tiktok_web_signin(self):
         self.choose_video()
-        self.page.fill("#caption", "Buffer route test #fyp")
-        self.page.select_option("#mode", "buffer")
-        self.page.click("#schedule-btn")
-        self.page.wait_for_timeout(80)
-        # Buffer is not connected, so the composer must explain that before calling native.
-        self.assertIn("Connect Buffer Cloud", self.page.locator("#error").text_content())
-        self.assertEqual(0, self.page.evaluate("window.__calls.length"))
-
-        self.page.evaluate("""() => {
-          const n=window.__native;
-          n.buffer={connected:true,workspace:'My Workspace',channelId:'ch1',channelName:'creator',displayName:'Creator',accountLabel:'@creator',connecting:false,error:'',pendingChoice:false,channels:[]};
-          window.CueFrame.onNativeChange();
-        }""")
-        self.page.wait_for_timeout(80)
-        self.assertEqual("ON", self.page.locator("#buffer-badge").text_content())
-        self.assertEqual("2,200", self.page.locator("#count-max").text_content())
-        self.page.fill("#caption", "#one #two #three #four #five #six too many")
-        self.page.click("#schedule-btn")
+        self.page.fill("#caption", "Add a trending sound when CueFrame reminds me")
+        self.page.select_option("#mode", "notify")
         self.page.wait_for_timeout(50)
-        self.assertIn("up to 5 hashtags", self.page.locator("#error").text_content())
-        self.page.fill("#caption", "Buffer route test #fyp")
+        self.assertIn("Remind me", self.page.locator("#mode-hint").text_content())
+        self.assertEqual("Schedule reminder →", self.page.locator("#schedule-btn").text_content())
         self.page.click("#schedule-btn")
         self.page.wait_for_timeout(80)
         call = self.last_call()
-        self.assertEqual("buffer", call["value"]["mode"])
-        self.assertTrue(call["value"]["useNextSlot"] is False)
+        self.assertEqual("schedulePost", call["method"])
+        self.assertEqual("notify", call["value"]["mode"])
+        self.assertFalse(call["value"]["useNextSlot"])
 
-    def test_queue_shows_routes_progress_and_route_specific_actions(self):
+    def test_plan_remove_updates_queue(self):
+        self.page.select_option("#plan-day", "weekends")
+        self.page.fill("#plan-time", "19:00")
+        self.page.click("#plan-add-btn")
+        self.page.wait_for_timeout(60)
+        self.assertEqual(2, self.page.locator(".plan-slot").count())
+        self.page.locator(".plan-slot button").first.click()
+        self.page.wait_for_timeout(60)
+        self.assertEqual(1, self.page.locator(".plan-slot").count())
+        self.assertEqual("savePlan", self.last_call()["method"])
+        self.assertEqual(1, len(self.last_call()["value"]))
+
+    def test_queue_shows_route_actions_progress_and_no_buffer_actions(self):
         self.page.evaluate("""() => {
           const n=window.__native, now=Date.now();
           const base={videoId:'v',videoName:'clip.mp4',videoSize:5242880,durationMs:15000,mime:'video/mp4',createdAt:now,privacy:'everyone'};
           n.posts=[
-            Object.assign({},base,{id:'p1',caption:'Buffer uploading',dueAt:now+3600000,state:'staging',mode:'buffer',progress:42,message:'Uploading to Buffer… 42%',account:'@creator'}),
+            Object.assign({},base,{id:'p1',caption:'Auto posting now',dueAt:now,state:'posting',mode:'auto',progress:42,message:'Uploading the video to TikTok… 42%',account:'creator'}),
             Object.assign({},base,{id:'p2',caption:'Notify later',dueAt:now+7200000,state:'scheduled',mode:'notify',privacy:'friends',account:'creator'}),
-            Object.assign({},base,{id:'p3',caption:'Buffer scheduled',dueAt:now+10800000,state:'scheduled',mode:'buffer',bufferRemoteId:'r1',remoteStatus:'scheduled',uploadMs:4300,message:'Upload complete.',account:'@creator'}),
+            Object.assign({},base,{id:'p3',caption:'Auto scheduled',dueAt:now+10800000,state:'scheduled',mode:'auto',account:'creator'}),
             Object.assign({},base,{id:'p4',caption:'Posted video',dueAt:now-3600000,publishedAt:now-3500000,state:'published',mode:'auto',link:'https://www.tiktok.com/@creator/video/1',uploadMs:12000,account:'creator'})
           ];
           window.CueFrame.onNativeChange();
@@ -191,39 +195,16 @@ class MobileUiTests(unittest.TestCase):
         self.page.wait_for_timeout(80)
         self.assertEqual(4, self.page.locator(".post").count())
         card1 = self.page.locator(".post").nth(0)
-        self.assertIn("Uploading to Buffer", card1.inner_text())
         self.assertIn("42%", card1.inner_text())
         self.assertEqual(0, card1.locator(".act").count())
         card2 = self.page.locator(".post").nth(1)
         self.assertEqual(["Edit", "Open TikTok", "Cancel"], card2.locator(".act").all_text_contents())
         card3 = self.page.locator(".post").nth(2)
-        self.assertEqual(["Sync result", "Cancel"], card3.locator(".act").all_text_contents())
-        self.assertIn("upload 4.3s", card3.inner_text())
-        self.assertIn("Posted video", self.page.locator(".post").nth(3).inner_text())
-
-    def test_buffer_connect_and_channel_choice_flow(self):
-        self.page.fill("#buffer-token", "buf_test_secret")
-        self.page.click("#buffer-connect-btn")
-        self.page.wait_for_timeout(80)
-        self.assertEqual("connectBuffer", self.last_call()["method"])
-        self.assertEqual("buf_test_secret", self.last_call()["value"])
-        # Simulate native finishing discovery with two channels, one requiring reconnect.
-        self.page.evaluate("""() => {
-          const n=window.__native;
-          n.buffer={connected:false,workspace:'',channelId:'',channelName:'',displayName:'',accountLabel:'',connecting:false,error:'',pendingChoice:true,channels:[
-            {id:'ch1',name:'creator',displayName:'Creator',workspace:'My Workspace',issue:''},
-            {id:'ch2',name:'old',displayName:'Old',workspace:'My Workspace',issue:'Reconnect this TikTok channel in Buffer.'}
-          ]};
-          window.CueFrame.onNativeChange();
-        }""")
-        self.page.wait_for_timeout(80)
-        self.assertIn("Choose a TikTok channel", self.page.locator("#buffer-title").text_content())
-        self.assertEqual(2, self.page.locator("[data-buffer-channel]").count())
-        self.assertTrue(self.page.locator("[data-buffer-channel='ch2']").is_disabled())
-        self.page.click("#buffer-choose-btn")
-        self.page.wait_for_timeout(50)
-        self.assertEqual("chooseBufferChannel", self.last_call()["method"])
-        self.assertEqual("ch1", self.last_call()["value"])
+        self.assertEqual(["Edit", "Post now", "Cancel"], card3.locator(".act").all_text_contents())
+        card4 = self.page.locator(".post").nth(3)
+        self.assertIn("upload 12s", card4.inner_text())
+        self.assertEqual(0, self.page.locator("[data-action='sync']").count())
+        self.assertNotIn("Buffer", self.page.locator("#queue-list").inner_text())
 
 
 if __name__ == "__main__":

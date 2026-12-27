@@ -11,8 +11,8 @@ android {
         applicationId "io.github.kelechiomeje02ai.cueframe"
         minSdk 26
         targetSdk 33
-        versionCode 12
-        versionName "2.0.0"
+        versionCode 13
+        versionName "2.0.1"
     }
 
     compileOptions {
@@ -27,6 +27,4 @@ android {
 
 dependencies {
     implementation "androidx.webkit:webkit:1.18.0"
-    // Public Buffer uploads use tus PATCH requests; OkHttp supports PATCH on every supported API.
-    implementation "com.squareup.okhttp3:okhttp:4.12.0"
 }

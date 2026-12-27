@@ -14,8 +14,6 @@ public class Post {
     public static final String PUBLISHED = "published";
     public static final String REVIEW = "review";
     public static final String FAILED = "failed";
-    /** A Buffer Cloud post whose video is being uploaded or whose remote schedule is being confirmed. */
-    public static final String STAGING = "staging";
 
     public String id = "";
     public String caption = "";
@@ -33,17 +31,17 @@ public class Post {
     public String link = "";
     public String message = "";
     public String state = DRAFT;
-    /** auto = on-device automatic post; notify = remind me to finish in TikTok; buffer = Buffer Cloud. */
+    /** auto = on-device automatic post; notify = remind me to finish in TikTok. */
     public String mode = "auto";
     /** True when this post was placed by the weekly posting plan and should move when the plan changes. */
     public boolean queueManaged = false;
-    /** 0..100 upload progress for the on-device uploader or the Buffer Cloud upload. */
+    /** 0..100 upload progress for the on-device uploader. */
     public int progress = 0;
     /** How many automatic attempts have started. Used for safe, pre-Publish retries. */
     public int attempts = 0;
     public long uploadMs = 0;
     public long startedAt = 0;
-    // Media preflight data captured once, at import, like Buffer's upload-time validation.
+    // Media preflight data captured once, at import.
     public int width = 0;
     public int height = 0;
     public float frameRate = 0;
@@ -51,7 +49,7 @@ public class Post {
     public String videoCodec = "";
     public String audioCodec = "";
     public String sha256 = "";
-    // Buffer Cloud hand-off. The API key is never stored on a post.
+    // Legacy v2.0.0 Buffer Cloud fields: read only to migrate old local entries, never written.
     public String bufferAssetId = "";
     public String bufferRemoteId = "";
     public String bufferOrgId = "";
@@ -91,12 +89,6 @@ public class Post {
             out.put("videoCodec", videoCodec);
             out.put("audioCodec", audioCodec);
             out.put("sha256", sha256);
-            out.put("bufferAssetId", bufferAssetId);
-            out.put("bufferRemoteId", bufferRemoteId);
-            out.put("bufferOrgId", bufferOrgId);
-            out.put("bufferChannelId", bufferChannelId);
-            out.put("remoteStatus", remoteStatus);
-            out.put("remoteChecks", remoteChecks);
         } catch (JSONException e) {
             throw new IllegalStateException(e);
         }

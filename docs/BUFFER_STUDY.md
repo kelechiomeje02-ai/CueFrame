@@ -1,5 +1,7 @@
 # Buffer study → CueFrame 2.0
 
+> **Historical research only — Buffer Cloud is no longer part of CueFrame.** CueFrame **2.0.1** removed the Buffer Cloud publishing route, API-key card, Buffer client and all runtime Buffer dependencies. The app needs no Buffer account or API key; it posts through TikTok's own surfaces (Automatic) or reminds you to finish in TikTok (Remind me). This study is kept as design history and evidence for the mechanics CueFrame adopted on-device — the next-slot posting plan, media preflight, upload progress and safe retries. Nothing below describes a current runtime integration.
+
 Research date: **27 December 2026**. This note records what Buffer publicly documents about scheduling and publishing video, then maps each useful mechanic to CueFrame 2.0. It is a product and architecture study, not a claim that CueFrame is affiliated with or endorsed by Buffer.
 
 ## 1. How Buffer’s publishing model works

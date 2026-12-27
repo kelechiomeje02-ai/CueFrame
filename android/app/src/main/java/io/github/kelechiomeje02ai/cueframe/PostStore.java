@@ -197,7 +197,7 @@ public final class PostStore {
             List<Post> posts = load();
             for (Post post : posts) {
                 if (!id.equals(post.id) || !Post.SCHEDULED.equals(post.state)
-                        || !post.queueManaged || "buffer".equals(post.mode)) {
+                        || !post.queueManaged) {
                     continue;
                 }
                 if (post.dueAt != dueAt) {
@@ -246,16 +246,12 @@ public final class PostStore {
         }
     }
 
-    /** A post left mid-upload by a killed process has an unknown result on TikTok. */
-    public void recoverInterrupted() {
-        recoverInterrupted(true);
-    }
-
     /**
-     * @param includeNotStarted also fail a fresh STAGING entry the service never picked up.
-     *        The service itself passes false so it does not discard a brand-new upload request.
+     * A post left mid-upload by a killed process has an unknown result on TikTok. Also migrate
+     * local entries from the short-lived v2.0.0 Buffer Cloud experiment so no API key or
+     * third-party connection is needed in v2.0.1.
      */
-    public void recoverInterrupted(boolean includeNotStarted) {
+    public void recoverInterrupted() {
         synchronized (LOCK) {
             List<Post> posts = load();
             boolean changed = false;
@@ -265,18 +261,25 @@ public final class PostStore {
                     post.message = "CueFrame stopped while posting this video. Check your TikTok profile before trying again.";
                     post.progress = 0;
                     changed = true;
-                } else if (Post.STAGING.equals(post.state)
-                        && (includeNotStarted || post.startedAt > 0)) {
-                    // The asset ID is saved before createPost is attempted. If it exists, Buffer
-                    // may already have a remote post; otherwise nothing was queued remotely.
-                    if (post.bufferAssetId != null && !post.bufferAssetId.isEmpty()) {
-                        post.state = Post.REVIEW;
-                        post.message = "CueFrame stopped while confirming the Buffer schedule. Check Buffer before trying again.";
-                    } else {
+                }
+                if ("buffer".equals(post.mode) || "staging".equals(post.state)) {
+                    String oldState = post.state;
+                    post.mode = "auto";
+                    if ("staging".equals(oldState)) {
                         post.state = Post.FAILED;
-                        post.message = "The Buffer upload stopped before the post was scheduled. Nothing was queued in Buffer; tap Retry now.";
+                        post.message = "Buffer Cloud was removed in this update. Nothing was scheduled; tap Retry now to post from this phone.";
+                    } else if ("scheduled".equals(oldState)) {
+                        post.state = Post.REVIEW;
+                        post.message = "Buffer Cloud was removed in this update. If this post was scheduled in Buffer, check or cancel it in Buffer before retrying here.";
                     }
+                    post.bufferAssetId = "";
+                    post.bufferRemoteId = "";
+                    post.bufferOrgId = "";
+                    post.bufferChannelId = "";
+                    post.remoteStatus = "";
+                    post.remoteChecks = 0;
                     post.progress = 0;
+                    post.queueManaged = false;
                     changed = true;
                 }
             }
