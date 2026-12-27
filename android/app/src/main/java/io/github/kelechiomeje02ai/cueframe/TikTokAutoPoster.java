@@ -34,6 +34,7 @@ import java.nio.charset.StandardCharsets;
 public final class TikTokAutoPoster {
     public interface Listener {
         void onStage(String text);
+        void onProgress(int percent);
         void onPostClicked();
         void onFinished(JSONObject result);
     }
@@ -296,6 +297,15 @@ public final class TikTokAutoPoster {
                 if (finished) return;
                 clicked = true;
                 listener.onPostClicked();
+            });
+        }
+
+        @JavascriptInterface
+        public void progress(float percent) {
+            handler.post(() -> {
+                if (finished || Float.isNaN(percent)) return;
+                int value = Math.max(0, Math.min(100, Math.round(percent)));
+                listener.onProgress(value);
             });
         }
 

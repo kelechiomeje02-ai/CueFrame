@@ -9,9 +9,17 @@
   var labels = { everyone: 'Everyone', friends: 'Friends', private: 'Only you' };
   var wanted = labels[job.privacy] || 'Everyone';
   var clicked = false;
+  var lastProgress = -1;
+  var uploadStartedAt = 0;
 
   function sleep(ms) { return new Promise(function (resolve) { window.setTimeout(resolve, ms); }); }
   function stage(text) { try { CuePostBridge.stage(String(text)); } catch (e) {} }
+  function reportProgress(percent) {
+    var value = Math.max(0, Math.min(100, Math.round(Number(percent) || 0)));
+    if (value === lastProgress) return;
+    lastProgress = value;
+    try { CuePostBridge.progress(value); } catch (e) {}
+  }
   function done(result) { try { CuePostBridge.done(JSON.stringify(result)); } catch (e) {} }
   function failure(message, kind) { var error = new Error(message); error.kind = kind || ''; return error; }
   function isLogin() { return location.pathname === '/login' || location.pathname.indexOf('/login') === 0; }
@@ -96,6 +104,8 @@
     // 3. Pick our app-private video. This programmatic click opens WebChromeClient
     //    onShowFileChooser, which returns a read-granted content:// URI.
     stage('Uploading the video to TikTok…');
+    uploadStartedAt = Date.now();
+    reportProgress(1);
     var selectButton = visibleButton(['Select videos', 'Select video']);
     if (selectButton) selectButton.click();
     else document.querySelector('input[type=file]').click();
@@ -115,6 +125,16 @@
       var statusEl = document.querySelector('[data-e2e="upload_status_container"]');
       var status = statusEl ? (statusEl.innerText || '') : '';
       var low = status.toLowerCase();
+      var percentMatch = low.match(/(\d{1,3})\s*%/);
+      if (percentMatch) {
+        reportProgress(Number(percentMatch[1]));
+      } else if (statusEl) {
+        var bar = statusEl.querySelector('[role="progressbar"], progress');
+        if (bar) {
+          var now = bar.getAttribute('aria-valuenow') || bar.getAttribute('value');
+          if (now != null && !isNaN(Number(now))) reportProgress(Number(now));
+        }
+      }
       if (low.indexOf('uploaded') >= 0 && low.indexOf('uploading') < 0 && low.indexOf('left') < 0) {
         uploaded = true;
         break;
@@ -125,6 +145,8 @@
       await sleep(500);
     }
     if (!uploaded) throw failure('TikTok did not finish receiving the video in time. Try again.', '');
+    var uploadMs = Math.max(0, Date.now() - uploadStartedAt);
+    reportProgress(100);
     await sleep(250);
 
     // 4. Caption through Draft.js. Playwright's editor.fill() on desktop reduced to
@@ -267,7 +289,7 @@
         await sleep(350);
       }
     }
-    done({ ok: true, link: link, note: note });
+    done({ ok: true, link: link, note: note, uploadMs: uploadMs });
   } catch (error) {
     done({
       ok: false,

@@ -20,6 +20,7 @@ public final class PostStore {
     private static final String PREFS = "cueframe_queue";
     private static final String KEY = "posts_v1";
     private static final String TAGS_KEY = "tag_people_v1";
+    private static final String PLAN_KEY = "posting_plan_v1";
     private static final int MAX_TAGS = 100;
     private static final Pattern TAG_PATTERN = Pattern.compile("^[A-Za-z0-9._]{2,24}$");
     private static final Object LOCK = new Object();
@@ -163,8 +164,98 @@ public final class PostStore {
         return clean;
     }
 
+    /** Reusable weekly posting times, stored in local time as day-of-week + minutes. */
+    public List<PostingPlan.Slot> postingPlan() {
+        synchronized (LOCK) {
+            return PostingPlan.parse(prefs.getString(PLAN_KEY, "[]"));
+        }
+    }
+
+    public List<PostingPlan.Slot> savePostingPlan(JSONArray proposed) {
+        List<PostingPlan.Slot> clean = PostingPlan.normalize(proposed);
+        String stored = PostingPlan.toJson(clean).toString();
+        synchronized (LOCK) {
+            prefs.edit().putString(PLAN_KEY, stored).commit();
+        }
+        return clean;
+    }
+
+    public long nextSlot(long now, long leadMs, String excludeId) {
+        synchronized (LOCK) {
+            return PostingPlan.nextAvailable(postingPlan(), load(), now, leadMs, excludeId);
+        }
+    }
+
+    /**
+     * Atomically move a queue-managed local post to a new due time only if it is still
+     * SCHEDULED. This prevents a plan edit from overwriting a concurrent service claim to
+     * POSTING, which could otherwise make the same post run twice.
+     */
+    public boolean rescheduleQueued(String id, long dueAt) {
+        if (id == null || dueAt <= 0) return false;
+        synchronized (LOCK) {
+            List<Post> posts = load();
+            for (Post post : posts) {
+                if (!id.equals(post.id) || !Post.SCHEDULED.equals(post.state)
+                        || !post.queueManaged || "buffer".equals(post.mode)) {
+                    continue;
+                }
+                if (post.dueAt != dueAt) {
+                    post.dueAt = dueAt;
+                    post.message = "";
+                    post.attempts = 0;
+                    write(posts);
+                }
+                return true;
+            }
+            return false;
+        }
+    }
+
+    /**
+     * Atomically claim a due automatic post for the foreground service. Re-reading state,
+     * checking dueAt and writing POSTING happen under the same lock as a plan reflow, so a
+     * plan edit can never overwrite an in-flight POSTING claim and a stale alarm cannot start
+     * a post that was moved into the future.
+     *
+     * @return the claimed post, or null if it is no longer a due SCHEDULED automatic entry.
+     */
+    public Post claimLocalScheduled(String id, long now, long earlyToleranceMs) {
+        if (id == null) return null;
+        synchronized (LOCK) {
+            List<Post> posts = load();
+            for (Post post : posts) {
+                if (!id.equals(post.id) || !Post.SCHEDULED.equals(post.state)
+                        || !"auto".equals(post.mode) || post.dueAt <= 0
+                        || post.dueAt > now + Math.max(0, earlyToleranceMs)) {
+                    continue;
+                }
+                post.state = Post.POSTING;
+                post.progress = 0;
+                post.attempts++;
+                post.startedAt = now;
+                post.uploadMs = 0;
+                post.message = "Opening TikTok…";
+                post.link = "";
+                post.publishedAt = 0;
+                post.sentAt = 0;
+                write(posts);
+                return post;
+            }
+            return null;
+        }
+    }
+
     /** A post left mid-upload by a killed process has an unknown result on TikTok. */
     public void recoverInterrupted() {
+        recoverInterrupted(true);
+    }
+
+    /**
+     * @param includeNotStarted also fail a fresh STAGING entry the service never picked up.
+     *        The service itself passes false so it does not discard a brand-new upload request.
+     */
+    public void recoverInterrupted(boolean includeNotStarted) {
         synchronized (LOCK) {
             List<Post> posts = load();
             boolean changed = false;
@@ -172,6 +263,20 @@ public final class PostStore {
                 if (Post.POSTING.equals(post.state)) {
                     post.state = Post.REVIEW;
                     post.message = "CueFrame stopped while posting this video. Check your TikTok profile before trying again.";
+                    post.progress = 0;
+                    changed = true;
+                } else if (Post.STAGING.equals(post.state)
+                        && (includeNotStarted || post.startedAt > 0)) {
+                    // The asset ID is saved before createPost is attempted. If it exists, Buffer
+                    // may already have a remote post; otherwise nothing was queued remotely.
+                    if (post.bufferAssetId != null && !post.bufferAssetId.isEmpty()) {
+                        post.state = Post.REVIEW;
+                        post.message = "CueFrame stopped while confirming the Buffer schedule. Check Buffer before trying again.";
+                    } else {
+                        post.state = Post.FAILED;
+                        post.message = "The Buffer upload stopped before the post was scheduled. Nothing was queued in Buffer; tap Retry now.";
+                    }
+                    post.progress = 0;
                     changed = true;
                 }
             }
