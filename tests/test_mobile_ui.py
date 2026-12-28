@@ -42,7 +42,7 @@ STUB = r"""
     getState() {
       const b = window.__native;
       return JSON.stringify({posts:b.posts, notificationsAllowed:b.notificationsAllowed, exactAlarmsAllowed:b.exactAlarmsAllowed,
-        batteryOptimizationIgnored:b.batteryOptimizationIgnored, tiktokInstalled:b.tiktokInstalled, version:'2.0.2', tags:b.tags,
+        batteryOptimizationIgnored:b.batteryOptimizationIgnored, tiktokInstalled:b.tiktokInstalled, version:'2.0.3', tags:b.tags,
         tiktokAccount:b.account, postingPlan:b.postingPlan, nextSlotAt:nextFor(b.postingPlan, null)});
     },
     previewNextSlot(id) { return JSON.stringify({ok:true, at:nextFor(window.__native.postingPlan, id || null)}); },
@@ -77,6 +77,59 @@ VIDEO = {
     "audioCodec": "audio/mp4a-latm",
     "sha256": "abc",
 }
+
+MOCK_UPLOAD_HTML = """<!doctype html>
+<html><head><meta charset="utf-8"><title>Mock Studio</title></head>
+<body>
+  <input id="file" type="file" accept="video/*" style="display:none">
+  <button id="select" type="button">Select videos</button>
+  <div id="status-wrap"></div>
+  <script>
+    window.__mock = { selectClicks: 0, changes: 0, postClicks: 0, stages: [], progress: [] };
+    var input = document.getElementById('file');
+    document.getElementById('select').addEventListener('click', function () {
+      window.__mock.selectClicks++;
+      input.click();
+    });
+    input.addEventListener('change', function () {
+      window.__mock.changes++;
+      var file = input.files && input.files[0];
+      window.__mock.fileName = file ? file.name : '';
+      window.__mock.fileSize = file ? file.size : -1;
+      window.__mock.fileType = file ? file.type : '';
+      var status = document.createElement('div');
+      status.setAttribute('data-e2e', 'upload_status_container');
+      status.textContent = 'Uploading video…';
+      document.getElementById('status-wrap').appendChild(status);
+      setTimeout(function () { status.textContent = 'Uploaded'; }, 300);
+      setTimeout(function () {
+        var editor = document.createElement('div');
+        editor.className = 'public-DraftEditor-content';
+        editor.contentEditable = 'true';
+        editor.style.cssText = 'min-height:40px;border:1px solid #ccc;padding:8px;';
+        document.body.appendChild(editor);
+        editor.focus();
+        var visibility = document.createElement('div');
+        visibility.setAttribute('data-e2e', 'video_visibility_container');
+        visibility.textContent = 'Everyone';
+        document.body.appendChild(visibility);
+        var post = document.createElement('button');
+        post.setAttribute('data-e2e', 'post_video_button');
+        post.textContent = 'Post';
+        post.addEventListener('click', function () {
+          window.__mock.postClicks++;
+          setTimeout(function () {
+            var ok = document.createElement('div');
+            ok.textContent = 'Video published';
+            document.body.appendChild(ok);
+          }, 120);
+        });
+        document.body.appendChild(post);
+      }, 400);
+    });
+  </script>
+</body></html>
+"""
 
 
 @unittest.skipIf(sync_playwright is None, "playwright is not installed")
@@ -208,6 +261,56 @@ class MobileUiTests(unittest.TestCase):
         self.assertEqual("schedulePost", call["method"])
         self.assertEqual("notify", call["value"]["mode"])
         self.assertTrue(self.page.locator("#error").is_hidden())
+
+    def test_uploader_injects_file_without_webview_file_picker(self):
+        script = (INDEX.parent / "tiktok_auto.js").read_text(encoding="utf-8")
+        video_bytes = bytes(range(256)) * 4
+        page = self.browser.new_page(viewport={"width": 1280, "height": 900})
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+
+        def handle(route):
+            if "/__cueframe_video__" in route.request.url:
+                route.fulfill(
+                    status=200,
+                    headers={"Content-Type": "video/mp4", "Content-Length": str(len(video_bytes))},
+                    body=video_bytes,
+                )
+            else:
+                route.fulfill(status=200, content_type="text/html; charset=utf-8", body=MOCK_UPLOAD_HTML)
+
+        page.route("https://www.tiktok.com/**", handle)
+        page.goto("https://www.tiktok.com/tiktokstudio/upload")
+        page.evaluate("""() => {
+          window.CuePostBridge = {
+            stage: (text) => window.__mock.stages.push(String(text)),
+            progress: (value) => window.__mock.progress.push(value),
+            clicked: () => { window.__mock.clicked = true; },
+            done: (json) => { window.__done = JSON.parse(json); }
+          };
+          window.__cueFrameJob = {
+            caption: 'Morning coffee #fyp', privacy: 'everyone',
+            videoName: 'clip.mp4', mime: 'video/mp4'
+          };
+        }""")
+        page.add_script_tag(content=script)
+        page.wait_for_function("() => window.__done", timeout=15000)
+        done = page.evaluate("window.__done")
+        mock = page.evaluate("window.__mock")
+        self.assertEqual([], errors)
+        self.assertTrue(done.get("ok"), done)
+        self.assertEqual(0, mock["selectClicks"], "the uploader must not click TikTok's file picker")
+        self.assertEqual(1, mock["changes"])
+        self.assertEqual("clip.mp4", mock["fileName"])
+        self.assertEqual(len(video_bytes), mock["fileSize"])
+        self.assertEqual("video/mp4", mock["fileType"])
+        self.assertEqual(1, mock["postClicks"])
+        self.assertTrue(mock["clicked"])
+        self.assertIn("Preparing the video for TikTok…", mock["stages"])
+        self.assertIn("Uploading the video to TikTok…", mock["stages"])
+        self.assertIn("Posting to TikTok…", mock["stages"])
+        self.assertIn(100, mock["progress"])
+        page.close()
 
     def test_plan_fills_next_slot_and_auto_payload_has_metadata(self):
         self.page.select_option("#plan-day", "weekdays")

@@ -1,4 +1,4 @@
-"""Static release-safety checks for the Android-only parts of CueFrame 2.0.2."""
+"""Static release-safety checks for the Android-only parts of CueFrame 2.0.3."""
 
 import re
 import unittest
@@ -18,15 +18,15 @@ class MobileReleaseTests(unittest.TestCase):
 
     def test_version_and_manifest_are_release_ready(self):
         gradle = self.read(ANDROID / "app/build.gradle")
-        self.assertRegex(gradle, r'versionCode\s+14\b')
-        self.assertRegex(gradle, r'versionName\s+"2\.0\.2"')
+        self.assertRegex(gradle, r'versionCode\s+15\b')
+        self.assertRegex(gradle, r'versionName\s+"2\.0\.3"')
         manifest = self.read(MAIN / "AndroidManifest.xml")
         self.assertNotIn('usesCleartextTraffic="true"', manifest)
         self.assertIn('android:allowBackup="false"', manifest)
         self.assertIn('android:name=".AutoPostService"', manifest)
         self.assertIn('android:foregroundServiceType="dataSync"', manifest)
         main = self.read(JAVA / "MainActivity.java")
-        self.assertIn('out.put("version", "2.0.2")', main)
+        self.assertIn('out.put("version", "2.0.3")', main)
 
     def test_app_has_no_accessibility_or_overlay_dependency(self):
         for removed in (
@@ -169,6 +169,32 @@ class MobileReleaseTests(unittest.TestCase):
         poster = self.read(JAVA / "TikTokAutoPoster.java")
         self.assertIn("void onProgress(int percent)", poster)
         self.assertIn("public void progress(float percent)", poster)
+
+    def test_uploader_injects_video_without_webview_file_picker(self):
+        auto = self.read(WWW / "tiktok_auto.js")
+        for needle in (
+            "/__cueframe_video__",
+            "new DataTransfer()",
+            "fileInput.files = transfer.files",
+            "fileInput.dispatchEvent(new Event('input', { bubbles: true }))",
+            "fileInput.dispatchEvent(new Event('change', { bubbles: true }))",
+            "Could not load the saved video into TikTok Studio",
+            "TikTok Studio didn't start the upload",
+        ):
+            self.assertIn(needle, auto)
+        # A background WebView cannot open Chromium's file chooser from script.
+        self.assertNotIn("Select videos", auto)
+        self.assertNotIn("selectButton", auto)
+        poster = self.read(JAVA / "TikTokAutoPoster.java")
+        for needle in (
+            'MEDIA_PATH = "/__cueframe_video__"',
+            "private WebResourceResponse videoResponse()",
+            "new FileInputStream(file)",
+            'job.put("videoName"',
+            'job.put("mime"',
+            "Access-Control-Allow-Origin",
+        ):
+            self.assertIn(needle, poster)
 
 
 if __name__ == "__main__":

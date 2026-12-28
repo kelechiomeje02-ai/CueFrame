@@ -8,6 +8,7 @@
   var captionNeedle = caption.replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 32);
   var labels = { everyone: 'Everyone', friends: 'Friends', private: 'Only you' };
   var wanted = labels[job.privacy] || 'Everyone';
+  var MEDIA_URL = '/__cueframe_video__';
   var clicked = false;
   var lastProgress = -1;
   var uploadStartedAt = 0;
@@ -101,14 +102,73 @@
       break;
     }
 
-    // 3. Pick our app-private video. This programmatic click opens WebChromeClient
-    //    onShowFileChooser, which returns a read-granted content:// URI.
+    // 3. Load the app-private video into the page and hand it to TikTok's file input.
+    //    Android WebView never calls onShowFileChooser for a script-triggered click
+    //    (Chromium requires a real user activation), so do not click the input. Fetch our
+    //    own same-origin media URL (streamed by TikTokAutoPoster) into a File, assign it
+    //    and dispatch the same input/change events a real file choice produces.
+    stage('Preparing the video for TikTok…');
+    var fileInput = document.querySelector('input[type=file]');
+    if (!fileInput) {
+      throw failure("TikTok Studio's upload box did not appear. Check your internet connection and try again.", '');
+    }
+    var cueFile = null;
+    try {
+      var mediaResponse = await fetch(MEDIA_URL + '?t=' + Date.now(),
+        { cache: 'no-store', credentials: 'same-origin' });
+      if (!mediaResponse.ok) throw new Error('HTTP ' + mediaResponse.status);
+      var mediaBlob = await mediaResponse.blob();
+      if (!mediaBlob || mediaBlob.size <= 0) throw new Error('empty video');
+      var mediaMime = String(job.mime || '');
+      if (mediaMime.indexOf('video/') !== 0) {
+        mediaMime = (mediaBlob.type && mediaBlob.type.indexOf('video/') === 0)
+          ? mediaBlob.type : 'video/mp4';
+      }
+      cueFile = new File([mediaBlob], String(job.videoName || 'cueframe-video.mp4'),
+        { type: mediaMime, lastModified: Date.now() });
+      console.log('CueFrame prepared video ' + cueFile.size + ' bytes');
+    } catch (mediaError) {
+      console.log('CueFrame media load failed: ' + (mediaError && mediaError.message));
+      throw failure('Could not load the saved video into TikTok Studio. Nothing was posted; try again.', '');
+    }
+    if (typeof DataTransfer === 'undefined') {
+      throw failure("This phone's WebView cannot prepare the video for TikTok. Update Android System WebView, then try again.", '');
+    }
     stage('Uploading the video to TikTok…');
     uploadStartedAt = Date.now();
-    reportProgress(1);
-    var selectButton = visibleButton(['Select videos', 'Select video']);
-    if (selectButton) selectButton.click();
-    else document.querySelector('input[type=file]').click();
+    try {
+      var transfer = new DataTransfer();
+      transfer.items.add(cueFile);
+      fileInput.files = transfer.files;
+      reportProgress(1);
+      fileInput.dispatchEvent(new Event('input', { bubbles: true }));
+      fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+      console.log('CueFrame handed ' + cueFile.name + ' (' + cueFile.size + ' bytes) to TikTok Studio');
+    } catch (injectError) {
+      console.log('CueFrame file handoff failed: ' + (injectError && injectError.message));
+      throw failure('Could not hand the video to TikTok Studio. Nothing was posted; try again.', '');
+    }
+
+    // TikTok should react to the file quickly. Fail with a useful message instead of
+    // waiting the full upload timeout at 1% if the page ignored the file.
+    var started = false;
+    var startDeadline = Date.now() + 20000;
+    while (Date.now() < startDeadline) {
+      hideTours();
+      if (isLogin()) {
+        throw failure("TikTok isn't signed in. Sign in to TikTok in CueFrame, then retry this post.", 'not_connected');
+      }
+      if (document.querySelector('[data-e2e="upload_status_container"]')
+          || editor()
+          || /uploading\b|uploaded\b|upload failed|processing video/i.test(text())) {
+        started = true;
+        break;
+      }
+      await sleep(400);
+    }
+    if (!started) {
+      throw failure("TikTok Studio didn't start the upload. Nothing was posted; try again.", '');
+    }
 
     deadline = Date.now() + 300000;
     var uploaded = false;

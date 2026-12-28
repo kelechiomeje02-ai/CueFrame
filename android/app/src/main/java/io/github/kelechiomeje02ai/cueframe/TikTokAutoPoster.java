@@ -22,9 +22,13 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Drives TikTok Studio's web uploader in a WebView living inside AutoPostService.
@@ -41,6 +45,7 @@ public final class TikTokAutoPoster {
 
     private static final String TAG = "CueFrame";
     private static final String UPLOAD_URL = "https://www.tiktok.com/tiktokstudio/upload";
+    private static final String MEDIA_PATH = "/__cueframe_video__";
     private static final long HARD_TIMEOUT_MS = 8 * 60 * 1000L;
     private static final int VIEW_WIDTH = 1080;
     private static final int VIEW_HEIGHT = 2300;
@@ -108,7 +113,7 @@ public final class TikTokAutoPoster {
 
                 @Override
                 public boolean onConsoleMessage(ConsoleMessage message) {
-                    if (message.message() != null && message.message().startsWith("CueFrame layout")) {
+                    if (message.message() != null && message.message().startsWith("CueFrame")) {
                         Log.i(TAG, "TikTok Studio " + message.message());
                     } else if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
                         Log.w(TAG, "TikTok WebView console: " + message.message()
@@ -120,6 +125,11 @@ public final class TikTokAutoPoster {
             webView.setWebViewClient(new WebViewClient() {
                 @Override
                 public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                    if ("www.tiktok.com".equals(request.getUrl().getHost())
+                            && MEDIA_PATH.equals(request.getUrl().getPath())) {
+                        WebResourceResponse media = videoResponse();
+                        if (media != null) return media;
+                    }
                     if (TikTokStudioProxy.isStudioDocument(request)) {
                         WebResourceResponse response = TikTokStudioProxy.fetch(request.getUrl().toString());
                         if (response != null) return response;
@@ -217,6 +227,31 @@ public final class TikTokAutoPoster {
         return out.toString();
     }
 
+    /**
+     * Serve the app-private video to the TikTok Studio page on a same-origin URL. The page's
+     * automation script fetches it into a File and hands that File to TikTok's file input.
+     * Android WebView never invokes onShowFileChooser for a script-triggered click, so a
+     * background post must not depend on opening the system file picker.
+     */
+    private WebResourceResponse videoResponse() {
+        if (post.videoId == null || post.videoId.isEmpty()) return null;
+        File file = new File(new PostStore(context).videosDir(), post.videoId);
+        if (!file.isFile()) return null;
+        String mime = post.mime;
+        if (mime == null || !mime.startsWith("video/")) mime = "video/mp4";
+        try {
+            Map<String, String> headers = new HashMap<>();
+            headers.put("Content-Length", String.valueOf(file.length()));
+            headers.put("Cache-Control", "no-store");
+            headers.put("Access-Control-Allow-Origin", "https://www.tiktok.com");
+            return new WebResourceResponse(mime, null, 200, "OK", headers,
+                    new FileInputStream(file));
+        } catch (Exception error) {
+            Log.w(TAG, "Could not serve the saved video to TikTok Studio", error);
+            return null;
+        }
+    }
+
     /** Called from onPageFinished. The JS guard makes repeat injection on the same page harmless. */
     private void injectScript() {
         if (finished || webView == null) return;
@@ -235,6 +270,8 @@ public final class TikTokAutoPoster {
             JSONObject job = new JSONObject();
             job.put("caption", post.caption == null ? "" : post.caption);
             job.put("privacy", post.privacy == null ? "everyone" : post.privacy);
+            job.put("videoName", post.videoName == null ? "" : post.videoName);
+            job.put("mime", post.mime == null ? "" : post.mime);
             webView.evaluateJavascript("window.__cueFrameJob = " + job + ";\n" + script, null);
         } catch (JSONException error) {
             Log.w(TAG, "Could not pass the job to TikTok Studio", error);

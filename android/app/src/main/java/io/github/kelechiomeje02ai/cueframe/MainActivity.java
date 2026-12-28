@@ -647,7 +647,7 @@ public class MainActivity extends Activity {
                 out.put("exactAlarmsAllowed", exactAlarmsAllowed());
                 out.put("tiktokInstalled", TikTokShare.isInstalled(MainActivity.this));
                 out.put("batteryOptimizationIgnored", batteryOptimizationIgnored());
-                out.put("version", "2.0.2");
+                out.put("version", "2.0.3");
                 JSONArray tags = new JSONArray();
                 for (String tag : store.tags()) tags.put(tag);
                 out.put("tags", tags);
