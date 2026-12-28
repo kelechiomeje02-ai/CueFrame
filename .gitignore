@@ -3,6 +3,10 @@ __pycache__/
 .venv/
 .pytest_cache/
 
+# CueFrame Cloud local data and secrets
+cloud/instance/
+cloud/.env
+
 # Runner output if someone starts CueFrame from the project folder
 cueframe.log
 tests/fixtures/*.jpg

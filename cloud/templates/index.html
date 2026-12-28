@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0c0d0f">
+  <title>CueFrame Cloud — schedule TikTok through Buffer</title>
+  <meta name="description" content="CueFrame Cloud schedules TikTok videos through your own Buffer account. Upload a video, pick a time, and Buffer publishes it.">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.2v13.6L19.3 12 8 5.2z"/></svg>
+      </span>
+      <span class="brand-name">CueFrame</span>
+      <span class="brand-tag">CLOUD</span>
+    </a>
+    <div class="topbar-right">
+      <a class="text-link" href="https://kelechiomeje02-ai.github.io/CueFrame/" rel="noopener">Android app &amp; download</a>
+      <span class="user-email" id="user-email" hidden></span>
+      <button type="button" class="btn btn-ghost btn-sm" id="signout-btn" hidden>Sign out</button>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="hero" id="auth-view">
+      <p class="eyebrow">CueFrame Cloud</p>
+      <h1>Schedule TikTok from any browser<span class="dot">.</span></h1>
+      <p class="lede">CueFrame Cloud hands your video to your own <strong>Buffer</strong> account, and Buffer publishes it to your TikTok channel at the time you choose. No TikTok password or session is stored here, and CueFrame Cloud keeps no video copies.</p>
+      <div class="auth-grid">
+        <section class="card auth-card" aria-labelledby="auth-title">
+          <div class="tabs" role="tablist" aria-label="Account">
+            <button type="button" class="tab selected" id="tab-login" data-auth-tab="login" role="tab" aria-selected="true">Sign in</button>
+            <button type="button" class="tab" id="tab-register" data-auth-tab="register" role="tab" aria-selected="false">Create account</button>
+          </div>
+          <h2 id="auth-title">Welcome back</h2>
+          <p class="muted" id="auth-sub">Sign in to manage your Buffer-backed TikTok queue.</p>
+          <form id="auth-form" novalidate>
+            <label class="field-label" for="auth-email">Email</label>
+            <input class="field" id="auth-email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
+            <label class="field-label" for="auth-password">Password</label>
+            <input class="field" id="auth-password" name="password" type="password" autocomplete="current-password" required minlength="10" placeholder="At least 10 characters">
+            <p class="form-error" id="auth-error" role="alert" hidden></p>
+            <button type="submit" class="btn btn-primary btn-wide" id="auth-submit">Sign in</button>
+          </form>
+          <p class="fine" id="auth-fine">New here? Create an account, then connect Buffer in Settings.</p>
+        </section>
+        <aside class="card how-card">
+          <p class="kicker">How it works</p>
+          <ol class="how-list">
+            <li><strong>Create your Buffer account</strong> and connect your TikTok channel in Buffer.</li>
+            <li><strong>Paste a Buffer API key</strong> into CueFrame Cloud. It is encrypted at rest and never shown again.</li>
+            <li><strong>Upload a video and choose a time.</strong> CueFrame sends it straight to Buffer; the temporary upload is deleted immediately.</li>
+            <li><strong>Buffer publishes it.</strong> Refresh the queue to see Buffer's status. You can cancel while it is still scheduled.</li>
+          </ol>
+          <p class="fine">CueFrame Cloud is a separate hosted companion to the Android app. The Android app can keep posting locally without Buffer; Windows and other browsers use this site.</p>
+        </aside>
+      </div>
+    </section>
+
+    <section id="app-view" hidden>
+      <div class="app-head">
+        <div>
+          <p class="eyebrow">Hosted dashboard</p>
+          <h1>Your Buffer-backed queue<span class="dot">.</span></h1>
+          <p class="lede">Upload a video, choose a time and let Buffer publish. CueFrame Cloud stores only account details and post metadata — never the video.</p>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="col-main">
+          <section class="card composer-card" aria-labelledby="composer-title">
+            <div class="card-head">
+              <div><p class="kicker">New post</p><h2 id="composer-title">Schedule a video</h2></div>
+              <span class="pill" id="composer-channel">No Buffer channel</span>
+            </div>
+            <p class="muted" id="composer-note">Connect Buffer under Settings first. Uploads are relayed to Buffer and deleted from CueFrame Cloud immediately.</p>
+            <form id="composer-form" novalidate>
+              <label class="field-label" for="video">Video</label>
+              <input class="field file-field" id="video" name="video" type="file" accept="video/*,.mp4,.mov,.m4v,.webm,.avi" required>
+              <p class="hint" id="video-hint">MP4, MOV, M4V, WebM or AVI. H.264 MP4 is the most reliable for TikTok.</p>
+
+              <label class="field-label" for="caption">Caption</label>
+              <textarea class="field caption-field" id="caption" name="caption" maxlength="2200" placeholder="Write your TikTok caption…"></textarea>
+              <div class="under-field"><span class="hint" id="caption-note">Buffer’s TikTok limit: 2,200 characters and up to 5 hashtags.</span><span id="caption-count">0 / 2,200</span></div>
+
+              <label class="field-label" for="due">Post time</label>
+              <input class="field" id="due" name="due" type="datetime-local" required>
+              <p class="hint" id="due-hint">Uses this device’s local time. Buffer schedules in UTC; allow at least two minutes.</p>
+
+              <p class="form-error" id="composer-error" role="alert" hidden></p>
+              <p class="form-status" id="composer-status" role="status" hidden></p>
+              <div class="actions">
+                <button type="submit" class="btn btn-primary" id="schedule-btn" disabled>Upload &amp; schedule via Buffer</button>
+                <button type="button" class="btn btn-ghost" id="composer-reset">Clear</button>
+              </div>
+              <p class="fine">CueFrame Cloud sends the file to Buffer over HTTPS, then removes the temporary copy. TikTok audience, sounds and other settings stay at your Buffer channel defaults.</p>
+            </form>
+          </section>
+
+          <section class="card queue-card" aria-labelledby="queue-title">
+            <div class="card-head">
+              <div><p class="kicker">Queue</p><h2 id="queue-title">Scheduled &amp; published</h2></div>
+              <div class="queue-actions">
+                <button type="button" class="btn btn-ghost btn-sm" id="refresh-all-btn">Refresh from Buffer</button>
+              </div>
+            </div>
+            <p class="muted" id="queue-note">Statuses update when you refresh them from Buffer. Buffer performs the actual publishing.</p>
+            <p class="form-error" id="queue-error" role="alert" hidden></p>
+            <div class="queue-list" id="queue-list"></div>
+          </section>
+        </div>
+
+        <aside class="col-side">
+          <section class="card" aria-labelledby="buffer-title">
+            <div class="card-head">
+              <div><p class="kicker">Buffer account</p><h2 id="buffer-title">Connection</h2></div>
+              <span class="pill" id="buffer-badge">NOT CONNECTED</span>
+            </div>
+            <div id="buffer-connected" hidden>
+              <p class="buffer-account" id="buffer-account">@channel</p>
+              <p class="muted" id="buffer-workspace"></p>
+              <p class="fine">CueFrame Cloud uses your Buffer API key only to list TikTok channels, upload videos to Buffer, create scheduled posts and read their status. The key is encrypted at rest.</p>
+              <button type="button" class="btn btn-ghost btn-sm" id="buffer-disconnect-btn">Disconnect Buffer</button>
+            </div>
+            <form id="buffer-form" novalidate>
+              <p class="muted">Each web user needs their own Buffer account with a TikTok channel connected. Create a key in Buffer with <code>account:read</code>, <code>posts:read</code>, <code>posts:write</code> and <code>assets:write</code>.</p>
+              <p class="fine"><a href="https://publish.buffer.com/settings/api" target="_blank" rel="noopener">Open Buffer API settings</a> · <a href="https://publish.buffer.com/" target="_blank" rel="noopener">Open Buffer Publish</a></p>
+              <label class="field-label" for="buffer-key">Buffer API key</label>
+              <input class="field" id="buffer-key" name="apiKey" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Paste your Buffer API key">
+              <button type="submit" class="btn btn-primary btn-wide" id="buffer-discover-btn">Find my TikTok channels</button>
+              <div id="buffer-channels-wrap" hidden>
+                <label class="field-label" for="buffer-channel">TikTok channel</label>
+                <select class="field" id="buffer-channel"></select>
+                <p class="form-error" id="buffer-channel-note" hidden></p>
+                <button type="button" class="btn btn-primary btn-wide" id="buffer-connect-btn">Connect this channel</button>
+              </div>
+              <p class="form-error" id="buffer-error" role="alert" hidden></p>
+            </form>
+          </section>
+
+          <section class="card">
+            <p class="kicker">Account</p>
+            <h2>Security</h2>
+            <p class="muted" id="account-email"></p>
+            <form id="password-form" novalidate>
+              <label class="field-label" for="current-password">Current password</label>
+              <input class="field" id="current-password" type="password" autocomplete="current-password" required>
+              <label class="field-label" for="new-password">New password</label>
+              <input class="field" id="new-password" type="password" autocomplete="new-password" required minlength="10">
+              <p class="form-error" id="password-error" role="alert" hidden></p>
+              <p class="form-status" id="password-status" role="status" hidden></p>
+              <button type="submit" class="btn btn-ghost btn-wide">Change password</button>
+            </form>
+            <p class="fine">CueFrame Cloud never stores your TikTok password or session. It stores your email, a password hash, your encrypted Buffer key, Buffer channel details and post metadata.</p>
+            <div class="danger-zone">
+              <p class="kicker">Delete account</p>
+              <p class="fine">This removes your CueFrame Cloud account, encrypted Buffer key and local post records. Posts already scheduled in Buffer stay in Buffer — cancel them there first.</p>
+              <label class="field-label" for="delete-password">Confirm your password</label>
+              <input class="field" id="delete-password" type="password" autocomplete="current-password">
+              <p class="form-error" id="delete-error" role="alert" hidden></p>
+              <button type="button" class="btn btn-danger btn-wide" id="delete-account-btn">Delete my account</button>
+            </div>
+          </section>
+
+          <section class="card">
+            <p class="kicker">Android app</p>
+            <h2>Post from your phone</h2>
+            <p class="muted">The Android app can post locally through TikTok Studio or cue you to finish in TikTok — no Buffer key needed. CueFrame Cloud is for browser-based scheduling through Buffer.</p>
+            <a class="btn btn-ghost btn-wide" href="https://kelechiomeje02-ai.github.io/CueFrame/" rel="noopener">Get CueFrame for Android</a>
+          </section>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>CueFrame Cloud · <a href="https://kelechiomeje02-ai.github.io/CueFrame/" rel="noopener">CueFrame home</a> · <a href="https://github.com/kelechiomeje02-ai/CueFrame" rel="noopener">Source</a></p>
+    <p class="fine">Not affiliated with TikTok or Buffer. Buffer publishes to TikTok on its own schedule; CueFrame Cloud does not operate a TikTok automation worker.</p>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

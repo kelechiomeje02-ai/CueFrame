@@ -6,11 +6,27 @@ Version **2.0.3** fixes the Automatic upload failure. CueFrame no longer depends
 
 **Website & download:** <https://kelechiomeje02-ai.github.io/CueFrame/>
 **Download APK (v2.0.3):** <https://github.com/kelechiomeje02-ai/CueFrame/releases/download/v2.0.3/CueFrame-v2.0.3.apk>
+**CueFrame Cloud (Windows & browser):** <https://cueframe-cloud.fly.dev/>
 **Source:** <https://github.com/kelechiomeje02-ai/CueFrame>
 
 ![CueFrame 2.0.3 for Android — phone setup checklist and weekly posting plan](docs/android-hero.png)
 
 > **Nothing extra to enable.** No Buffer API key, no Accessibility service, no Display-over-other-apps permission and no CueFrame account. CueFrame schedules and posts through TikTok Studio with your own account, or opens TikTok’s share editor for Remind me. Not affiliated with TikTok or Buffer.
+
+---
+
+## CueFrame Cloud (hosted web app)
+
+**<https://cueframe-cloud.fly.dev>** — live now.
+
+CueFrame Cloud is a public multi-user web app for Windows and any browser. A user creates an email/password account, pastes their own Buffer personal API key, chooses a TikTok channel connected in Buffer, uploads a video and picks a publish time. CueFrame Cloud relays the video to Buffer's tus upload service, creates a Buffer custom-scheduled post, then **deletes the temporary upload immediately**. Buffer publishes to TikTok and retries on its own schedule. CueFrame Cloud stores only account data, an encrypted Buffer key and post metadata (caption, due time, channel, Buffer post/asset IDs). It stores **no videos**, no TikTok passwords and no TikTok web sessions.
+
+- **Web users need:** a Buffer account with a TikTok channel connected, and a Buffer API key with `account:read`, `posts:read`, `posts:write` and `assets:write`.
+- **Android app stays Buffer-free:** local Automatic/Remind me posting still needs no Buffer account or API key. **Cloud sync between the Android app and CueFrame Cloud is not enabled yet**; each currently keeps its own queue. CueFrame Cloud is for Windows/browser users today.
+- **Hosting:** Fly.io app `cueframe-cloud` in San Jose (`sjc`), one shared-CPU 512 MB machine, a 1 GB persistent volume `cueframe_data` at `/data` for SQLite metadata only. No Chromium/Playwright, no server-side TikTok automation, no object storage.
+- **MVP limits:** 300 MB per cloud upload (`CUEFRAME_MAX_VIDEO_MB`), Buffer TikTok rules (2,200 caption characters, 5 hashtags), no audience override (Buffer channel defaults), no email verification or password reset yet, in-process rate limiting, no MFA, teams or billing. A public launch should add a durable rate limiter, email verification and password reset.
+- **Security:** per-user Buffer keys are Fernet-encrypted at rest with `CUEFRAME_SECRET_KEY`, never returned to the browser and redacted from errors/logs. Session cookies are HttpOnly, Secure and SameSite=Lax; per-session CSRF tokens guard every mutation; the site sends a strict CSP and no CORS headers. Password changes and account deletion require the current password. Details and API summary: [cloud/README.md](cloud/README.md).
+- **Verified live (28 December 2026):** `https://cueframe-cloud.fly.dev/healthz` returns OK; the homepage/CSS/JS serve over HTTPS; registration opens the dashboard; an invalid Buffer key is rejected by the real Buffer API with a friendly message; wrong-password account deletion is refused and correct-password deletion removes the account. 12 cloud tests cover auth, CSRF, encrypted keys, validation, Buffer upload/schedule, status refresh, uncertain-create review, cancellation, local deletion and account deletion. **A real Buffer key/channel and a live Buffer-published TikTok post were not available for testing during this build**; the Buffer upload/schedule/status/cancel paths are tested against mocked Buffer responses, while the real Buffer auth endpoint was exercised.
 
 ---
 
@@ -271,6 +287,7 @@ From the repository root with the prepared virtual environment:
 - `tests/test_cueframe.py`: Windows desktop scheduler/UI suite (26 tests).
 - `tests/test_mobile_release.py`: static Android 2.0.3 checks (8 tests): version/manifest; no Accessibility service, no overlay permission and no `TikTokControlService`; no Buffer client/key prompt/OkHttp; preflight/retry/post-plan wiring; atomic local claim; legacy migration; Phone setup UI IDs and JavaScript wiring; progress bridge; and the same-origin media stream + `DataTransfer` uploader hand-off (asserting the old file-picker click is gone).
 - `tests/test_mobile_ui.py`: headless Chromium interaction tests (8 tests): no Buffer/API/App-control prompt; Phone setup statuses and buttons; Automatic sign-in guard while Remind me schedules without sign-in; Next-slot plan; plan removal; queue progress/actions; and an end-to-end **mock TikTok Studio upload** that proves the script fetches the intercepted video, injects it as a `File` without clicking the file picker, and proceeds through upload status, caption, audience, Post and confirmation. Skips if Playwright/no Chromium is available; the suite locates the installed Playwright Chromium build.
+- `tests/test_cloud.py`: CueFrame Cloud tests (12 tests): live-style app routes, registration/login/logout/CSRF, encrypted Buffer key connection, temporary upload deletion (no video in the data directory), caption/extension/size/time validation, Buffer status mapping, uncertain-create review, cancel/delete rules, password change/account deletion, Buffer discovery/error mapping, the GraphQL `createPost` payload, tus upload headers, and no-retry-on-uncertain-mutation.
 
 ---
 
@@ -283,6 +300,7 @@ Verified on 27 December 2026:
 - **No Accessibility or overlay dependency:** the APK manifest declares only `AutoPostService` as a service and requests no `BIND_ACCESSIBILITY_SERVICE` or `SYSTEM_ALERT_WINDOW`; the installed package reports neither permission and `enabled_accessibility_services` remains `null`. `TikTokControlService.java` and its XML config are absent.
 - **No Buffer dependency:** source and APK contain no `BufferClient`/`BufferConfig`, no OkHttp, and the UI contains no Buffer option, card, API-key field or prompt.
 - **Automated tests:** **42 tests pass** (`python -m unittest discover -s tests`): 26 Windows desktop scheduler/UI tests, 8 Android static release checks and 8 headless-Chromium UI tests. The UI tests now include a full mock upload through TikTok’s file-input/change, upload-status, caption, visibility, Post and confirmation steps without ever clicking the file picker. The script test also confirms the old `Select videos` click is gone.
+- **Current whole-repository suite (includes CueFrame Cloud):** **54 tests pass** — 26 Windows desktop, 8 Android static release, 8 headless UI and 12 CueFrame Cloud tests.
 - **JVM posting-plan smoke checks:** next slot, occupied-slot skip, excluded-post reuse, weekly rollover, empty plan, passed-slot rollover and a US DST transition pass.
 - **Signed APK on API 37 emulator:** installed and launched on the API 37 emulator (AVD `Medium_Phone_API_37.0`); package reports `versionCode 15`, `versionName 2.0.3`. The release APK contains the new `/__cueframe_video__`/`DataTransfer` uploader and no debug probe. The 2.0.2 UI verification (Phone setup checklist, no Accessibility/overlay, only Automatic + Remind me) still applies; it was run on 27 December 2026 with the `READY` battery flow described in the 2.0.2 notes.
 
@@ -307,6 +325,7 @@ The original **Windows 10/11** app is still in this repository: `app.py`, `sched
 | Path | Purpose |
 |---|---|
 | `android/` | Android APK source, Gradle wrapper, WebView UI and automation scripts. |
+| `cloud/` | CueFrame Cloud: Flask web app, Buffer client, SQLite, Dockerfile, Fly.io config, cloud README/tests. |
 | `docs/index.html` | Public GitHub Pages landing/download site for the APK. |
 | `docs/BUFFER_STUDY.md`, `docs/rea/` | Research archive and REA evidence (not a runtime dependency). |
 | `docs/releases/` | Per-version release notes. |
@@ -324,3 +343,5 @@ The landing/download page lives in [`docs/index.html`](docs/index.html), publish
 **<https://kelechiomeje02-ai.github.io/CueFrame/>**
 
 It is static HTML/CSS (no build step, no tracking, no external fonts) and links to the APK release asset.
+
+The hosted web app lives at **<https://cueframe-cloud.fly.dev/>** and its source/deploy notes are in [`cloud/`](cloud/README.md).

@@ -212,6 +212,7 @@
         <a href="#how">How it works</a>
         <a href="#ai">AI Studio</a>
         <a href="#requirements">Requirements</a>
+        <a href="https://cueframe-cloud.fly.dev/" rel="noopener">Cloud</a>
         <a class="nav-gh" href="https://github.com/kelechiomeje02-ai/CueFrame" rel="noopener">GitHub</a>
         <a class="nav-cta" href="#download">Download</a>
       </nav>
@@ -225,7 +226,7 @@
           <p class="eyebrow">Android · Free · Runs on your phone</p>
           <h1>Post on cue<span class="dot">.</span></h1>
           <p class="lede">Schedule TikTok videos from your phone. Use <strong>Automatic</strong> to post through TikTok Studio at the due time with your sign-in, or <strong>Remind me</strong> to finish in TikTok yourself. A weekly <strong>next-slot posting plan</strong>, live upload progress, media preflight and safe retries — with no API keys, no Accessibility service and no third-party scheduler.</p>
-          <p class="hero-sub">No CueFrame account. No API keys. No Accessibility or overlay permission. Your queue, plan and videos stay on your phone.</p>
+          <p class="hero-sub">For the Android app: no CueFrame account, no API keys, no Accessibility or overlay permission — your queue, plan and videos stay on your phone. Prefer Windows or any browser? <a href="#cloud">Use CueFrame Cloud</a> with your own Buffer account.</p>
           <div class="cta-row">
             <a class="btn btn-primary btn-lg" href="https://github.com/kelechiomeje02-ai/CueFrame/releases/download/v2.0.3/CueFrame-v2.0.3.apk" rel="noopener">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 20h16"/></svg>
@@ -235,6 +236,7 @@
               <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .7a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.34-1.28-1.7-1.28-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .7Z"/></svg>
               View source on GitHub
             </a>
+            <a class="btn btn-ghost btn-lg" href="#cloud">CueFrame Cloud</a>
           </div>
           <p class="hero-meta"><span>v2.0.3</span> · Android 8.0+ · APK · 1.05 MB</p>
         </div>
@@ -385,6 +387,23 @@
         <figure class="queue-frame">
           <img src="android-queue.png" width="430" height="932" alt="CueFrame 2.0.3 queue showing an uploading Automatic post at 42 percent, a Remind me entry, a scheduled Automatic entry and a posted video.">
         </figure>
+      </div>
+    </section>
+
+    <section class="section" id="cloud">
+      <div class="wrap">
+        <div class="download-panel">
+          <p class="kicker">CueFrame Cloud · Hosted web app</p>
+          <h2>Windows or any browser? CueFrame Cloud is live.</h2>
+          <p class="section-lede">Create a CueFrame Cloud account, connect your own Buffer account and TikTok channel, upload a video and choose a time. Buffer publishes it. CueFrame Cloud keeps no video copies — the temporary upload is deleted as soon as Buffer accepts it — and stores only account details and post metadata.</p>
+          <div class="cta-row">
+            <a class="btn btn-primary btn-lg" href="https://cueframe-cloud.fly.dev/" rel="noopener">Open CueFrame Cloud</a>
+            <a class="btn btn-ghost btn-lg" href="https://github.com/kelechiomeje02-ai/CueFrame/tree/main/cloud" rel="noopener">Cloud source &amp; notes</a>
+          </div>
+          <p class="win-badge"><span class="pulse" aria-hidden="true"></span> cueframe-cloud.fly.dev · email account · Buffer account + API key required</p>
+          <p class="fine" style="margin-top: 16px;"><strong>What you need:</strong> a Buffer account with your TikTok channel connected, and a Buffer personal API key with <code>account:read</code>, <code>posts:read</code>, <code>posts:write</code> and <code>assets:write</code>. CueFrame Cloud encrypts that key at rest and never returns it to the browser. Buffer publishes and retries on its own schedule; CueFrame Cloud does not store TikTok passwords or web sessions.</p>
+          <p class="fine"><strong>Android app vs CueFrame Cloud:</strong> the Android app stays local and Buffer-free — it needs no CueFrame account or API key. Cloud sync between the Android app and CueFrame Cloud is not enabled yet; each currently keeps its own queue. The hosted web app is for Windows and other browsers today.</p>
+        </div>
       </div>
     </section>
 
