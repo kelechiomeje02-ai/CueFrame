@@ -235,7 +235,7 @@ public final class PostStore {
                 post.attempts++;
                 post.startedAt = now;
                 post.uploadMs = 0;
-                post.message = "Opening TikTok…";
+                post.message = "Opening TikTok Studio…";
                 post.link = "";
                 post.publishedAt = 0;
                 post.sentAt = 0;

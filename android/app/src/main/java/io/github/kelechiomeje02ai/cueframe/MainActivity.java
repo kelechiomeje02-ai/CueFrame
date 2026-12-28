@@ -4,7 +4,6 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.AlarmManager;
 import android.content.ContentResolver;
-import android.content.ComponentName;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -436,29 +435,18 @@ public class MainActivity extends Activity {
         runOnUiThread(this::launchExactAlarmSettings);
     }
 
-    private void openAccessibilityDetails() {
-        try {
-            Intent intent = new Intent("android.settings.ACCESSIBILITY_DETAILS_SETTINGS");
-            intent.putExtra("android.provider.extra.ACCESSIBILITY_SERVICE_COMPONENT_NAME",
-                    new ComponentName(this, TikTokControlService.class).flattenToString());
-            startActivity(intent);
-        } catch (Exception error) {
+    /** Reopen the battery-optimisation choice from the phone-setup checklist. */
+    private void openBatteryAccess() {
+        runOnUiThread(() -> {
             try {
-                startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
-            } catch (Exception ignored) {}
-        }
-    }
-
-    private void openOverlaySettings() {
-        try {
-            startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    Uri.parse("package:" + getPackageName())));
-        } catch (Exception error) {
-            try {
-                startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
                         Uri.parse("package:" + getPackageName())));
-            } catch (Exception ignored) {}
-        }
+            } catch (Exception error) {
+                try {
+                    startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+                } catch (Exception ignored) {}
+            }
+        });
     }
 
     private static String normalizeMode(String raw) {
@@ -658,14 +646,8 @@ public class MainActivity extends Activity {
                 out.put("notificationsAllowed", NotificationHelper.notificationsAllowed(MainActivity.this));
                 out.put("exactAlarmsAllowed", exactAlarmsAllowed());
                 out.put("tiktokInstalled", TikTokShare.isInstalled(MainActivity.this));
-                boolean controlEnabled = TikTokControlService.isEnabled(MainActivity.this);
-                boolean overlayAllowed = Settings.canDrawOverlays(MainActivity.this);
-                out.put("tiktokControlEnabled", controlEnabled);
-                out.put("tiktokControlConnected", TikTokControlService.isConnected());
-                out.put("overlayAllowed", overlayAllowed);
-                out.put("tiktokControlReady", controlEnabled && TikTokControlService.isConnected()
-                        && overlayAllowed && TikTokShare.isInstalled(MainActivity.this));
-                out.put("version", "2.0.1");
+                out.put("batteryOptimizationIgnored", batteryOptimizationIgnored());
+                out.put("version", "2.0.2");
                 JSONArray tags = new JSONArray();
                 for (String tag : store.tags()) tags.put(tag);
                 out.put("tags", tags);
@@ -913,16 +895,8 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String openTikTokControlSettings() {
-            runOnUiThread(() -> {
-                if (!TikTokControlService.isEnabled(MainActivity.this)) {
-                    openAccessibilityDetails();
-                } else if (!Settings.canDrawOverlays(MainActivity.this)) {
-                    openOverlaySettings();
-                } else {
-                    openAccessibilityDetails();
-                }
-            });
+        public String openBatterySettings() {
+            openBatteryAccess();
             return okJson();
         }
     }

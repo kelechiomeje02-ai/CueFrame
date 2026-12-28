@@ -6,13 +6,10 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
-import android.os.Handler;
 import android.os.IBinder;
-import android.os.Looper;
 import android.os.PowerManager;
 import android.util.Log;
 
-import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.File;
@@ -22,8 +19,9 @@ import java.util.Date;
 
 /**
  * CueFrame's foreground publishing worker. Automatic posts are claimed atomically at their due
- * time and driven through the installed TikTok app or TikTok Studio. A failure before Post is
- * clicked is retried safely with backoff; an uncertain result after Post is never auto-retried.
+ * time and driven through TikTok Studio with the user's own in-app TikTok sign-in. No
+ * Accessibility service or overlay permission is involved. A failure before Post is clicked is
+ * retried safely with backoff; an uncertain result after Post is never auto-retried.
  */
 public class AutoPostService extends Service {
     private static final String TAG = "CueFrame";
@@ -38,36 +36,14 @@ public class AutoPostService extends Service {
     private static final long EARLY_WAKE_TOLERANCE_MS = 20_000L;
 
     private static boolean running = false;
-    private final Handler handler = new Handler(Looper.getMainLooper());
     private final ArrayDeque<String> localQueue = new ArrayDeque<>();
     private PostStore store;
     private TikTokAccountStore accountStore;
     private TikTokAutoPoster poster;
-    private boolean appPosting = false;
     private boolean busy = false;
     private String activePostId = null;
     private PowerManager.WakeLock wakeLock;
     private String foregroundText = "CueFrame is ready to post your next scheduled video.";
-
-    private final Runnable appTimeout = () -> {
-        if (!appPosting) return;
-        boolean reported = TikTokControlService.abort(
-                "TikTok app took too long. Check your TikTok profile before trying again.");
-        if (!reported) {
-            handler.postDelayed(() -> {
-                if (!appPosting) return;
-                appPosting = false;
-                Post post = store.get(activePostId);
-                JSONObject result = new JSONObject();
-                try {
-                    result.put("ok", false);
-                    result.put("clicked", true);
-                    result.put("error", "TikTok app took too long. Check your TikTok profile before trying again.");
-                } catch (JSONException ignored) {}
-                handleFinished(post == null ? activePostId : post.id, result);
-            }, 1500);
-        }
-    };
 
     public static boolean isRunning() { return running; }
 
@@ -253,32 +229,9 @@ public class AutoPostService extends Service {
         busy = true;
         activePostId = id;
         holdWakeLock();
+        post.message = "Opening TikTok Studio…";
+        store.save(post);
         ensureForeground("Posting to TikTok: " + preview(post));
-
-        // Fast route: the installed TikTok app, driven by our TikTok-only accessibility service.
-        if (TikTokControlService.isReady(this) && TikTokShare.isInstalled(this)) {
-            appPosting = true;
-            handler.postDelayed(appTimeout, 100_000);
-            String appError = TikTokControlService.start(this, post,
-                    new TikTokControlService.Callback() {
-                        @Override
-                        public void onFinished(String postId, boolean ok, String message, boolean clicked) {
-                            if (!id.equals(postId)) return;
-                            handleAppFinished(postId, ok, message, clicked);
-                        }
-                    });
-            if (appError == null) {
-                post.message = "Posting through the TikTok app…";
-                store.save(post);
-                ensureForeground("Posting to TikTok via app: " + preview(post));
-                return;
-            }
-            handler.removeCallbacks(appTimeout);
-            appPosting = false;
-            Log.w(TAG, "TikTok app route couldn't start: " + appError);
-            post.message = "Opening TikTok Studio…";
-            store.save(post);
-        }
         startStudioPoster(id, post);
     }
 
@@ -336,40 +289,7 @@ public class AutoPostService extends Service {
         poster.start();
     }
 
-    /**
-     * The TikTok-app route finished. A success is final. If it failed before Post was tapped,
-     * fall back to Studio. Once Post has been tapped, never retry automatically.
-     */
-    private void handleAppFinished(String id, boolean ok, String message, boolean clicked) {
-        handler.removeCallbacks(appTimeout);
-        appPosting = false;
-        Post post = store.get(id);
-        if (post == null || !Post.POSTING.equals(post.state)) {
-            finishJob();
-            return;
-        }
-        JSONObject result = new JSONObject();
-        try {
-            result.put("ok", ok);
-            result.put("clicked", clicked);
-            if (ok) result.put("note", message);
-            else result.put("error", message);
-        } catch (JSONException ignored) {}
-        if (ok || clicked) {
-            handleFinished(id, result);
-            return;
-        }
-        Log.w(TAG, "TikTok app route failed before Post: " + message + " — trying TikTok Studio");
-        post.message = "Opening TikTok Studio…";
-        post.progress = 0;
-        store.save(post);
-        ensureForeground("Posting to TikTok via Studio: " + preview(post));
-        startStudioPoster(id, post);
-    }
-
     private void handleFinished(String id, JSONObject result) {
-        handler.removeCallbacks(appTimeout);
-        appPosting = false;
         if (poster != null) poster = null;
         Post post = store.get(id);
         if (post != null && Post.POSTING.equals(post.state)) {
@@ -427,8 +347,6 @@ public class AutoPostService extends Service {
     }
 
     private void finishJob() {
-        handler.removeCallbacks(appTimeout);
-        appPosting = false;
         poster = null;
         busy = false;
         activePostId = null;
@@ -439,9 +357,6 @@ public class AutoPostService extends Service {
     @Override
     public void onDestroy() {
         running = false;
-        handler.removeCallbacksAndMessages(null);
-        if (appPosting) TikTokControlService.cancel();
-        appPosting = false;
         releaseWakeLock();
         if (poster != null) {
             poster.destroy();

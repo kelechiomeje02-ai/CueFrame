@@ -21,8 +21,8 @@ STUB = r"""
     account: {signedIn:true, handle:'creator', nickname:'Creator'},
     tags: ['friend.one','friend.two'],
     notificationsAllowed:true, exactAlarmsAllowed:true,
-    tiktokInstalled:true, tiktokControlEnabled:false, tiktokControlConnected:false,
-    overlayAllowed:false, tiktokControlReady:false
+    batteryOptimizationIgnored:true,
+    tiktokInstalled:true
   };
   function nextFor(plan, excluded) {
     const occupied = new Set(window.__native.posts.filter(p => !['draft','failed','missed','published','sent','review'].includes(p.state) && p.id !== excluded && p.dueAt > 0).map(p => Math.floor(p.dueAt/60000)));
@@ -42,8 +42,7 @@ STUB = r"""
     getState() {
       const b = window.__native;
       return JSON.stringify({posts:b.posts, notificationsAllowed:b.notificationsAllowed, exactAlarmsAllowed:b.exactAlarmsAllowed,
-        tiktokInstalled:b.tiktokInstalled, tiktokControlEnabled:b.tiktokControlEnabled, tiktokControlConnected:b.tiktokControlConnected,
-        overlayAllowed:b.overlayAllowed, tiktokControlReady:b.tiktokControlReady, version:'2.0.1', tags:b.tags,
+        batteryOptimizationIgnored:b.batteryOptimizationIgnored, tiktokInstalled:b.tiktokInstalled, version:'2.0.2', tags:b.tags,
         tiktokAccount:b.account, postingPlan:b.postingPlan, nextSlotAt:nextFor(b.postingPlan, null)});
     },
     previewNextSlot(id) { return JSON.stringify({ok:true, at:nextFor(window.__native.postingPlan, id || null)}); },
@@ -53,8 +52,9 @@ STUB = r"""
     autoPostNow(id) { window.__calls.push({method:'autoPostNow', value:id}); return JSON.stringify({ok:true}); },
     cancelSchedule(id) { window.__calls.push({method:'cancelSchedule', value:id}); return JSON.stringify({ok:true}); },
     deletePost(id) { window.__calls.push({method:'deletePost', value:id}); return JSON.stringify({ok:true}); },
-    openTikTokControlSettings() { return JSON.stringify({ok:true}); },
-    requestNotifications() { return 'false'; }, openExactAlarmSettings() { return 'true'; },
+    openBatterySettings() { window.__calls.push({method:'openBatterySettings'}); return JSON.stringify({ok:true}); },
+    requestNotifications() { window.__calls.push({method:'requestNotifications'}); return 'false'; },
+    openExactAlarmSettings() { window.__calls.push({method:'openExactAlarmSettings'}); return 'true'; },
     saveTags(json) { return JSON.stringify({ok:true,tags:JSON.parse(json)}); },
     signInTikTok() { return JSON.stringify({ok:true}); }, signOutTikTok() { return JSON.stringify({ok:true}); },
     pickVideo() { return JSON.stringify({pending:true}); }, sendNow(id) { return JSON.stringify({ok:true}); },
@@ -130,6 +130,84 @@ class MobileUiTests(unittest.TestCase):
             self.page.locator("#mode option").all_text_contents(),
         )
         self.assertIn("No API keys", text)
+        self.assertEqual(0, self.page.locator("#control-card").count())
+        self.assertEqual(0, self.page.locator("#control-btn").count())
+        self.assertEqual(1, self.page.locator("#setup-card").count())
+        self.assertNotIn("TikTok app control", text)
+        self.assertNotIn("Android Accessibility", text)
+        self.assertNotIn("Accessibility settings", text)
+        self.assertIn("No Accessibility service", text)
+
+    def test_phone_setup_card_reports_and_fixes_permissions(self):
+        self.assertEqual("READY", self.page.locator("#setup-badge").text_content())
+        self.assertEqual("On", self.page.locator("#setup-notifications-state").text_content())
+        self.assertEqual("On", self.page.locator("#setup-exact-state").text_content())
+        self.assertEqual("Unrestricted", self.page.locator("#setup-battery-state").text_content())
+        for button in ("#setup-notifications-btn", "#setup-exact-btn", "#setup-battery-btn"):
+            self.assertTrue(self.page.locator(button).is_hidden(), button)
+
+        self.page.evaluate("""() => {
+          const n = window.__native;
+          n.notificationsAllowed = false;
+          n.exactAlarmsAllowed = false;
+          n.batteryOptimizationIgnored = false;
+          window.CueFrame.onNativeChange();
+        }""")
+        self.page.wait_for_timeout(80)
+        self.assertEqual("3 TO FIX", self.page.locator("#setup-badge").text_content())
+        self.assertEqual("Off", self.page.locator("#setup-notifications-state").text_content())
+        self.assertEqual("Off", self.page.locator("#setup-exact-state").text_content())
+        self.assertEqual("Optimized", self.page.locator("#setup-battery-state").text_content())
+        for button in ("#setup-notifications-btn", "#setup-exact-btn", "#setup-battery-btn"):
+            self.assertFalse(self.page.locator(button).is_hidden(), button)
+        self.page.locator("#setup-notifications-btn").click()
+        self.assertEqual("requestNotifications", self.last_call()["method"])
+        self.page.locator("#setup-exact-btn").click()
+        self.assertEqual("openExactAlarmSettings", self.last_call()["method"])
+        self.page.locator("#setup-battery-btn").click()
+        self.assertEqual("openBatterySettings", self.last_call()["method"])
+
+        self.page.evaluate("""() => {
+          const n = window.__native;
+          n.notificationsAllowed = true;
+          n.exactAlarmsAllowed = true;
+          n.batteryOptimizationIgnored = true;
+          window.CueFrame.onNativeChange();
+        }""")
+        self.page.wait_for_timeout(80)
+        self.assertEqual("READY", self.page.locator("#setup-badge").text_content())
+        self.assertEqual("On", self.page.locator("#setup-notifications-state").text_content())
+        self.assertEqual("On", self.page.locator("#setup-exact-state").text_content())
+        self.assertEqual("Unrestricted", self.page.locator("#setup-battery-state").text_content())
+        for button in ("#setup-notifications-btn", "#setup-exact-btn", "#setup-battery-btn"):
+            self.assertTrue(self.page.locator(button).is_hidden(), button)
+
+    def test_automatic_requires_tiktok_signin_but_remind_me_does_not(self):
+        self.page.evaluate("""() => {
+          window.__native.account = {signedIn:false, handle:'', nickname:''};
+          window.CueFrame.onNativeChange();
+        }""")
+        self.page.wait_for_timeout(80)
+        self.assertIn("Automatic needs your TikTok sign-in", self.page.locator("#mode-hint").text_content())
+        self.assertIn("Remind me doesn’t need it", self.page.locator("#account-sub").text_content())
+        self.choose_video()
+        self.page.fill("#caption", "Remind me works without signing in here")
+        self.assertEqual("auto", self.page.locator("#mode").input_value())
+        self.page.evaluate("window.__calls = []")
+        self.page.click("#schedule-btn")
+        self.page.wait_for_timeout(80)
+        self.assertEqual([], self.page.evaluate("window.__calls"))
+        self.assertIn("Sign in to TikTok first", self.page.locator("#error").text_content())
+
+        self.page.select_option("#mode", "notify")
+        self.page.wait_for_timeout(50)
+        self.assertIn("Remind me", self.page.locator("#mode-hint").text_content())
+        self.page.click("#schedule-btn")
+        self.page.wait_for_timeout(80)
+        call = self.last_call()
+        self.assertEqual("schedulePost", call["method"])
+        self.assertEqual("notify", call["value"]["mode"])
+        self.assertTrue(self.page.locator("#error").is_hidden())
 
     def test_plan_fills_next_slot_and_auto_payload_has_metadata(self):
         self.page.select_option("#plan-day", "weekdays")
